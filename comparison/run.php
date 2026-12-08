@@ -67,7 +67,8 @@ foreach (array_keys(Containers::all()) as $name) {
     foreach (array_keys($questions) as $i => $question) {
         $output = [];
         exec(sprintf('%s -d memory_limit=128M %s %s %d 2>&1', PHP_BINARY, escapeshellarg(__FILE__), escapeshellarg($name), $i), $output, $status);
-        $answer = $status === 0 ? implode(' ', $output) : 'PHP crashed: ' . mb_strimwidth(preg_replace('/\s+/', ' ', implode(' ', $output)) ?? '', 0, 200, '…');
+        $output = str_replace(__DIR__ . '/', '', implode(' ', $output)); // paths from here, not from the machine's root
+        $answer = $status === 0 ? $output : 'PHP crashed: ' . mb_strimwidth(preg_replace('/\s+/', ' ', $output) ?? '', 0, 200, '…');
         echo "- $question: $answer\n";
     }
     echo "\n";

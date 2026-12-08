@@ -33,7 +33,7 @@ PHP 8.5.12, 2026-12-08. Written by `php run.php`.
 - has() for a class it can build, with no configuration: true
 - has() for a class it cannot build (a text with no default, further down): true
 - get() for that class: other error (TypeError, TypeError): Tkotosz\Container\Tests\Fixtures\Database::__construct(): Argument #1 ($dsn) must be of type string, League\Container\Argument\ResolvableArgument given
-- a cycle: PHP crashed: PHP Fatal error: Allowed memory size of 134217728 bytes exhausted (tried to allocate 2097152 bytes) in /home/tkotosz/Sites/turnout-project/container/comparison/vendor/league/container/src/Argument/Ar…
+- a cycle: PHP crashed: PHP Fatal error: Allowed memory size of 134217728 bytes exhausted (tried to allocate 2097152 bytes) in vendor/league/container/src/Argument/ArgumentResolverTrait.php on line 31 Stack trace: #0 vendor…
 - an interface with no definition: not found (NotFoundException, League\Container\Exception\NotFoundException): Alias (Tkotosz\Container\Tests\Fixtures\Mailer) is not being managed by the container or delegates
 - a class needing that interface: other error (TypeError, TypeError): Tkotosz\Container\Tests\Fixtures\Signup::__construct(): Argument #1 ($mailer) must be of type Tkotosz\Container\Tests\Fixtures\Mailer, League\Container\Argument\ResolvableArgument given
 - a parameter taking null, nothing for it (?Mailer): other error (TypeError, TypeError): Tkotosz\Container\Tests\Fixtures\Quiet::__construct(): Argument #1 ($mailer) must be of type ?Tkotosz\Container\Tests\Fixtures\Mailer, League\Container\Argument\ResolvableArgument given
@@ -45,7 +45,7 @@ PHP 8.5.12, 2026-12-08. Written by `php run.php`.
 - has() for a class it can build, with no configuration: false
 - has() for a class it cannot build (a text with no default, further down): false
 - get() for that class: not found (EntryNotFoundException, Illuminate\Container\EntryNotFoundException): Tkotosz\Container\Tests\Fixtures\Reports — caused by: Unresolvable dependency resolving [Parameter #0 [ <required> string $dsn ]] in class Tkotosz\Container\Tests\Fixtures\Database
-- a cycle: PHP crashed: PHP Fatal error: Allowed memory size of 134217728 bytes exhausted (tried to allocate 2097152 bytes) in /home/tkotosz/Sites/turnout-project/container/comparison/vendor/illuminate/container/Container.p…
+- a cycle: PHP crashed: PHP Fatal error: Allowed memory size of 134217728 bytes exhausted (tried to allocate 2097152 bytes) in vendor/illuminate/container/Container.php on line 1285 Stack trace: #0 vendor/illuminate/contain…
 - an interface with no definition: not found (EntryNotFoundException, Illuminate\Container\EntryNotFoundException): Tkotosz\Container\Tests\Fixtures\Mailer — caused by: Target [Tkotosz\Container\Tests\Fixtures\Mailer] is not instantiable.
 - a class needing that interface: not found (EntryNotFoundException, Illuminate\Container\EntryNotFoundException): Tkotosz\Container\Tests\Fixtures\Signup — caused by: Target [Tkotosz\Container\Tests\Fixtures\Mailer] is not instantiable while building [Tkotosz\Container\Tests\Fixtures\Signup].
 - a parameter taking null, nothing for it (?Mailer): not found (EntryNotFoundException, Illuminate\Container\EntryNotFoundException): Tkotosz\Container\Tests\Fixtures\Quiet — caused by: Target [Tkotosz\Container\Tests\Fixtures\Mailer] is not instantiable while building [Tkotosz\Container\Tests\Fixtures\Quiet].
