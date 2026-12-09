@@ -20,7 +20,10 @@ final class ReadmeTest extends TestCase
             self::fail('no output shown in a comment');
         }
 
-        $file = tempnam(sys_get_temp_dir(), 'readme') . '.php';
+        $file = tempnam(sys_get_temp_dir(), 'readme');
+        if ($file === false) {
+            self::fail('no temporary file');
+        }
         $autoload = var_export(realpath(__DIR__ . '/../vendor/autoload.php'), true);
         file_put_contents($file, preg_replace('/^<\?php\n/', "<?php\nrequire $autoload;\n", $code));
         try {

@@ -79,7 +79,9 @@ final class Container implements ContainerInterface
      */
     public function has(string $id): bool
     {
-        return $this->buildable($id, []);
+        $known = [];
+
+        return $this->buildable($id, [], $known);
     }
 
     private function defined(string|object $definition): mixed
@@ -112,11 +114,12 @@ final class Container implements ContainerInterface
             throw new NotFound(sprintf('Nothing for %s: an abstract class, or one with no public constructor, needs a definition', self::chain($this->building)));
         }
         $arguments = [];
+        $known = [];
         foreach ($class->getConstructor()?->getParameters() ?? [] as $parameter) {
             $dependency = self::dependency($parameter);
             if ($parameter->isVariadic()) {
                 continue;
-            } elseif ($dependency !== null && $this->buildable($dependency, array_fill_keys($this->building, true))) {
+            } elseif ($dependency !== null && $this->buildable($dependency, array_fill_keys($this->building, true), $known)) {
                 $arguments[$parameter->getName()] = $this->get($dependency);
             } elseif ($parameter->isDefaultValueAvailable()) {
                 continue;
@@ -141,20 +144,53 @@ final class Container implements ContainerInterface
      * already in `$seen` is a circular dependency, so it is not available. A factory closure
      * always counts as available: what it returns is known only once it runs.
      *
+     * `$known` keeps the answers found during one check, so a class that many others need is
+     * looked at once, not once for each path leading to it. An answer is kept only when it didn't
+     * depend on the dependency chain (no id in `$seen` was met on the way), because then it is the
+     * same from every path. It is kept for one check only: the next check starts from another
+     * chain, and a factory closure can run a check in the middle of creating a service.
+     *
      * @param array<string, true> $seen the ids in the dependency chain leading here
+     * @param array<string, bool> $known the answers found so far in this check, by id
+     * @param bool $dependsOnChain set to true when the answer depended on an id in `$seen`
      */
-    private function buildable(string $id, array $seen): bool
+    private function buildable(string $id, array $seen, array &$known, bool &$dependsOnChain = false): bool
     {
         if (array_key_exists($id, $this->built)) {
             return true;
         }
         if (isset($seen[$id])) {
+            $dependsOnChain = true;
+
             return false;
         }
+        if (array_key_exists($id, $known)) {
+            return $known[$id];
+        }
+        $metChain = false;
+        $buildable = $this->check($id, [...$seen, $id => true], $known, $metChain);
+        if ($metChain) {
+            $dependsOnChain = true;
+        } else {
+            $known[$id] = $buildable;
+        }
+
+        return $buildable;
+    }
+
+    /**
+     * What `buildable()` answers for an id it has no answer for yet: its definition, or its
+     * constructor's parameters.
+     *
+     * @param array<string, true> $seen the ids in the dependency chain, this one included
+     * @param array<string, bool> $known
+     */
+    private function check(string $id, array $seen, array &$known, bool &$dependsOnChain): bool
+    {
         if (array_key_exists($id, $this->definitions)) {
             $definition = $this->definitions[$id];
             if (is_string($definition)) {
-                return $this->buildable($definition, [...$seen, $id => true])
+                return $this->buildable($definition, $seen, $known, $dependsOnChain)
                     && (!self::isType($id) || !self::isType($definition) || is_a($definition, $id, true));
             }
 
@@ -165,7 +201,7 @@ final class Container implements ContainerInterface
         }
         foreach (new \ReflectionClass($id)->getConstructor()?->getParameters() ?? [] as $parameter) {
             $dependency = self::dependency($parameter);
-            $given = $dependency !== null && $this->buildable($dependency, [...$seen, $id => true]);
+            $given = $dependency !== null && $this->buildable($dependency, $seen, $known, $dependsOnChain);
             if (!$given && !$parameter->isVariadic() && !$parameter->isDefaultValueAvailable() && !$parameter->allowsNull()) {
                 return false;
             }
@@ -180,7 +216,7 @@ final class Container implements ContainerInterface
         return class_exists($name) || interface_exists($name);
     }
 
-    /** The class or interface of a parameter's type, when the type is a single one (`Users`, `?Users`). */
+    /** The class or interface of a parameter's type, when the type is a single one (`Users`, `?Users`, `self`, `parent`). */
     private static function dependency(\ReflectionParameter $parameter): ?string
     {
         $type = $parameter->getType();
@@ -188,7 +224,11 @@ final class Container implements ContainerInterface
             return null;
         }
 
-        return $type->getName() === 'self' ? $parameter->getDeclaringClass()?->getName() : $type->getName();
+        return match ($type->getName()) {
+            'self' => $parameter->getDeclaringClass()?->getName(),
+            'parent' => ($parameter->getDeclaringClass()?->getParentClass() ?: null)?->getName(),
+            default => $type->getName(),
+        };
     }
 
     /** @param list<string> $names */
