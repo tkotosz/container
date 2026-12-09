@@ -127,6 +127,44 @@ Things to know:
     The container can't know what a closure returns before calling it, so a factory always counts
     as available.
 
+## Every service is shared
+
+The container implements PSR-11 and nothing more: `get()` and `has()`. There is no "not shared"
+definition and no method creating a new instance on each call.
+
+Services are expected to be stateless. When you need a new object each time, for example a
+class from another package that keeps state, write a small factory of your own and let the
+container share the factory:
+
+```php
+interface PdfRenderers
+{
+    public function new(): PdfRenderer;
+}
+
+final readonly class NewPdfRenderers implements PdfRenderers
+{
+    public function __construct(private Fonts $fonts)
+    {
+    }
+
+    public function new(): PdfRenderer
+    {
+        return new PdfRenderer($this->fonts);
+    }
+}
+
+// definitions: PdfRenderers::class => NewPdfRenderers::class
+```
+
+A class that needs renderers takes `PdfRenderers` in its constructor and calls `new()` for each
+job. That class never sees the container, and a test can give it a stub.
+
+A method like `make()` on the container would save writing the factory, but every class using it
+would depend on the whole container and could create anything from it. A "not shared" definition
+would only give each class its own copy, injected once, so it still lives as long as the class
+that holds it.
+
 ## Errors
 
 Both exceptions implement PSR-11's interfaces:
@@ -220,7 +258,8 @@ This one does only what is described above. Pick another one when you need:
   for, and `has()` walks the constructor chain. Symfony, and PHP-DI in compiled mode, do this
   work ahead of time.
 - **A new object on each `get()`, or lazy services.** Here every service is shared and created
-  on first use.
+  on first use (see [Every service is shared](#every-service-is-shared) for the factory to
+  write instead).
 - **Config values injected by parameter name, tags, decorators, contextual binding, setter or
   property injection, or attributes such as `#[Inject]`.** None of these exist here; a factory
   closure covers the occasional case.
