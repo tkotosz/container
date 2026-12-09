@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tkotosz\Container\Tests\Fixtures;
 
-/** The class answering Mailer, as a definition names it. */
+/** A Mailer implementation, for aliasing Mailer to it. */
 final class OutboxMailer implements Mailer
 {
 }

@@ -6,7 +6,7 @@ namespace Tkotosz\Container;
 
 use Psr\Container\NotFoundExceptionInterface;
 
-/** Nothing the container can give for a name: no definition, and not a class it can build. */
+/** Nothing is defined under the id, and the container can't autowire it. */
 final class NotFound extends \RuntimeException implements NotFoundExceptionInterface
 {
 }

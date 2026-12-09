@@ -1,9 +1,17 @@
 # tkotosz/container
 
-A small [PSR-11](https://www.php-fig.org/psr/psr-11/) container. It builds a class from its
-constructor with no configuration, builds each entry once, takes a few definitions for what it
-cannot build, types `get()` for PHPStan, and names the chain of entries when something cannot be
-built. About 230 lines, and nothing but `psr/container` beside it.
+A small [PSR-11](https://www.php-fig.org/psr/psr-11/) dependency injection container.
+
+- **Autowiring.** It creates objects by reading their constructors, so most classes need no
+  configuration.
+- **Shared services.** Each service is created once; every `get()` returns the same object.
+- **Definitions for the rest.** What autowiring can't handle (an interface, or a class that needs
+  a value such as a DSN) gets a definition: a class name, a factory closure or a ready-made
+  object.
+- **Typed for PHPStan.** `get(Mailer::class)` is a `Mailer`, with no extension.
+- **Clear errors.** A failure shows the whole dependency chain, down to the parameter.
+
+About 230 lines of code. Its only dependency is `psr/container`.
 
 ```sh
 composer require tkotosz/container
@@ -11,7 +19,7 @@ composer require tkotosz/container
 
 PHP 8.4 or later.
 
-## Use
+## Usage
 
 ```php
 <?php
@@ -51,9 +59,9 @@ final readonly class SignUp
 }
 
 $container = new Container([
-    // an interface: the class to build
+    // an interface: tell the container which class to use
     Mailer::class => LogMailer::class,
-    // a closure: called once, its result the entry
+    // needs a string: a factory closure, called once
     Database::class => static fn (): Database => new Database('sqlite::memory:'),
 ]);
 
@@ -61,73 +69,78 @@ $container->get(SignUp::class)('ada@example.com');
 // to ada@example.com: Welcome! (saved to sqlite::memory:)
 ```
 
-`SignUp` has no definition: the container reads its constructor, gets a `Database` and a `Mailer`
-from itself, and builds it. The next `get(SignUp::class)` gives the same object.
+`SignUp` needs no definition. The container sees that its constructor wants a `Database` and a
+`Mailer`, gets both, and creates it. Calling `get(SignUp::class)` again returns the same object.
 
-## Building a class from its constructor
+## Autowiring
 
-For each constructor parameter, in order:
+For each constructor parameter, the container goes down this list and uses the first that fits:
 
-1. typed with one class or interface the container can give (`Mailer`, `?Mailer`): that entry;
-2. otherwise, with a default value: the default (`string $greeting = 'Hello'`);
-3. otherwise, taking null (`?Mailer $mailer`): null;
-4. otherwise, typed with a class or interface: `get()` of it, so the error names what is missing
-   further down;
-5. otherwise (`string $dsn`, no default): an error; give the class a definition.
+1. The type is a single class or interface the container can provide (`Mailer`, `?Mailer`): it
+   passes that service.
+2. The parameter has a default value: it uses the default (`string $greeting = 'Hello'`).
+3. The parameter is nullable (`?Mailer $mailer`): it passes null.
+4. The type is a class or interface: it calls `get()` for it anyway, so the error explains what is
+   missing further down the chain.
+5. Anything else (for example `string $dsn` with no default) is an error: give the class a
+   definition.
 
-A variadic parameter is left empty. A union or intersection type counts as no class. An entry
-that is already being built is not one the container can give: a parameter that would need it
-again gets its default or null, and otherwise the cycle is an error.
+Variadic parameters are left empty. Union and intersection types count as having no class.
+
+A service that is still being created can't be passed to a parameter. In a circular dependency,
+that parameter falls back to its default or to null; if it has neither, the cycle is an error.
 
 ## Definitions
 
-The constructor takes definitions by the name asked for, usually a class or an interface:
+Pass definitions to the constructor, keyed by the id you will ask for (usually a class or
+interface name):
 
-| Definition | The entry |
+| Definition | What `get()` returns |
 | --- | --- |
-| a class name (`Mailer::class => LogMailer::class`) | that class's entry: one object under both names |
-| a closure (`fn (Container $c): Database => …`) | what the closure returns, called once with the container |
-| any other object (`Clock::class => $frozenClock`) | that object, as it is (a test replacing a part) |
+| a class name (`Mailer::class => LogMailer::class`) | an alias: the `LogMailer` service, the same object under both ids |
+| a closure (`fn (Container $c): Database => …`) | a factory: what the closure returns. It is called once, with the container |
+| any other object (`Clock::class => $frozenClock`) | that object, as it is (for example a test double) |
 
-A name that is not a class can have a definition too, and a closure may return any value:
-`'database.dsn' => fn (): string => getenv('DATABASE_DSN') ?: 'sqlite::memory:'`. A string
-definition is always the name of another entry, never a value: `'database.dsn' =>
-'sqlite::memory:'` asks for an entry called `sqlite::memory:`.
+Things to know:
 
-Only a `Closure` is called. An invokable object is an entry like any other object; make it a
-closure to have it called: `Clock::class => $clockFactory(...)`.
+- **An id doesn't have to be a class name**, and a factory can return any value, not only an
+  object: `'database.dsn' => fn (): string => getenv('DATABASE_DSN') ?: 'sqlite::memory:'`.
+- **A string is always an alias, never a value.** `'database.dsn' => 'sqlite::memory:'` means
+  "the service called `sqlite::memory:`". Wrap a value in a closure.
+- **Only a `Closure` is called.** An invokable object is returned as it is, like any other
+  object. To use it as a factory, turn it into a closure: `Clock::class => $clockFactory(...)`.
+- **The result must match the id.** When the id is a class or interface name, what the
+  definition gives must be an instance of it; otherwise `get()` throws
+  (`Cannot build Mailer: its definition gives Clock`).
+- **The container provides itself.** A parameter typed `Container` or PSR-11's
+  `ContainerInterface` gets the container, unless you define those ids yourself.
 
-An entry asked for by a class or interface name must be an instance of it: a definition giving
-something else is an error (`Cannot build Mailer: its definition gives Clock`).
+## get() and has()
 
-The container is an entry itself: a parameter typed `Container` or PSR-11's `ContainerInterface`
-gets the container, unless a definition gives that name something else.
-
-## has() and get()
-
-- `get($id)` builds the entry the first time and keeps it. If building fails, nothing is kept, so
-  the next `get()` tries again.
-- `has($id)` answers whether `get($id)` gives an entry, without building anything: it is true
-  for an entry already built, a definition that gives one (followed down to what it names, and
-  checked against the class or interface asked for), or a class whose constructor gets what it
-  needs (checked down the chain). So when `has()` says false, `get()` throws; when it says true,
-  `get()` gives the entry unless a constructor or a closure fails while building it. What a
-  closure returns is known only once it runs, so a closure definition counts as giving an entry.
+- `get($id)` creates the service on the first call and returns the same one afterwards. If
+  creating it throws, nothing is stored, so the next call tries again.
+- `has($id)` tells whether `get($id)` would succeed, without creating anything. It follows
+  aliases, checks that definitions match the id's type, and checks constructors all the way down
+  the dependency chain:
+  - when `has()` returns false, `get()` throws;
+  - when `has()` returns true, `get()` succeeds unless a constructor or a factory closure throws.
+    The container can't know what a closure returns before calling it, so a factory always counts
+    as available.
 
 ## Errors
 
-Both are PSR-11's:
+Both exceptions implement PSR-11's interfaces:
 
-- `NotFound` (`NotFoundExceptionInterface`): nothing for the name asked for. It has no definition
-  and is not a class the container can build: an interface, an abstract class, a class with no
-  public constructor, or no class at all.
-- `CannotBuild` (`ContainerExceptionInterface`): the entry exists, but it or something it needs
-  could not be built. This covers a parameter given nothing, a cycle, a definition giving
-  something other than the class asked for, a constructor or closure that threw (kept as the
-  previous exception), or something missing further down. PSR-11 asks that a missing dependency
-  not come out as "not found" for the entry asked for.
+- `NotFound` (`NotFoundExceptionInterface`): nothing is defined under the id, and the container
+  can't autowire it: it is an interface, an abstract class, a class without a public
+  constructor, or not a class at all.
+- `CannotBuild` (`ContainerExceptionInterface`): the id exists, but creating it or one of its
+  dependencies failed: a parameter with no value, a circular dependency, a definition giving the
+  wrong type, a constructor or factory that threw (available from `getPrevious()`), or a missing
+  dependency further down. PSR-11 requires that a missing *dependency* is not reported as "not
+  found" for the service you asked for, which is why that case is a `CannotBuild` too.
 
-Every message names the chain of entries that led to it:
+Every message shows the dependency chain that led to the problem:
 
 ```
 Cannot build App\Reports → App\Database: its parameter $dsn (string) has no default value: give the class a definition
@@ -135,10 +148,10 @@ Cannot build App\Chicken → App\Egg → App\Chicken: it needs itself
 Nothing for App\SignUp → App\Mailer: an interface needs a definition
 ```
 
-## Types
+## PHPStan
 
-`get()` is typed for PHPStan with no extension: `get(SignUp::class)` is a `SignUp`, and any
-other name is `mixed`.
+`get()` is typed with plain PHPDoc, so PHPStan needs no extension: `get(SignUp::class)` is a
+`SignUp`, and any other id is `mixed`.
 
 ```php
 /**
@@ -151,67 +164,69 @@ public function get(string $id): mixed
 
 ## Why another container
 
-It was written for applications that build almost everything from constructors and want each
-entry once, with no configuration. It also had to have a `get()` that PHPStan reads, a `has()`
-that tells the truth, and a mistake named down to the parameter, all while staying small enough
-to read in one sitting. Four well-known PSR-11 containers were given the same classes and asked
-the same questions. The versions were the latest on Packagist when measured, in December 2026:
+It is meant for applications that create almost everything by autowiring, want every service
+shared, and want no configuration. It also had to have a `get()` that PHPStan understands, a
+`has()` that is accurate, errors that point to the exact parameter, and code small enough to read
+in one sitting.
+
+To compare, four well-known PSR-11 containers were given the same classes and asked the same
+questions, each at its latest version on Packagist in December 2026:
 
 - [php-di/php-di](https://packagist.org/packages/php-di/php-di) 7.1.1
 - [league/container](https://packagist.org/packages/league/container) 5.2.0
 - [illuminate/container](https://packagist.org/packages/illuminate/container) 13.46.0
 - [symfony/dependency-injection](https://packagist.org/packages/symfony/dependency-injection) 8.2.0
 
-Each was used as it comes:
+Each was set up the default way:
 
 - PHP-DI and illuminate: `new Container()`;
-- league: its `ReflectionContainer` delegated;
-- Symfony: each class registered as autowired, then compiled.
+- league: with its `ReflectionContainer` added as a delegate, which is what turns on autowiring;
+- Symfony: each class registered with autowiring, then the container compiled.
 
 | | this one | PHP-DI | league | illuminate | Symfony |
 | --- | --- | --- | --- | --- | --- |
-| Builds a class from its constructor, nothing configured | yes | yes | yes | yes | once registered and compiled |
-| Same object on each `get()` | yes | yes | no [^league-cache] | no [^singleton] | yes |
-| `has()` for a class it can build, nothing configured | true | true | true | false [^has] | true |
-| `has()` for a class it cannot build (a `string` with no default, one level down) | false | true | true | false | compiling fails first |
-| `get()` of that class | names both classes and `$dsn` | names both classes and `$dsn` | a `TypeError`: an internal object passed as the `string` | "not found", naming the class only (`$dsn` in the previous exception) | compiling fails, naming the class and `$dsn` |
-| A cycle (A needs B needs A) | error naming the cycle | error naming the cycle | PHP runs out of memory | PHP runs out of memory | error naming the cycle |
-| A class needing an interface with no definition | error naming both | error naming both | a `TypeError` | "not found" for the class asked for | compiling fails, naming both |
-| `?Mailer` parameter, no mailer | null | error | a `TypeError` | error | null |
+| Autowires a class with no configuration | yes | yes | yes | yes | only once registered and compiled |
+| Returns the same object on every `get()` | yes | yes | no [^league-cache] | no [^singleton] | yes |
+| `has()` for a class it can autowire | true | true | true | false [^has] | true |
+| `has()` for a class it can't build (a dependency needs a `string` with no default) | false | true | true | false | compiling fails first |
+| `get()` for that class | error naming both classes and `$dsn` | error naming both classes and `$dsn` | a `TypeError`: an internal object passed as the `string` | "not found", naming only the class asked for (`$dsn` is in the previous exception) | compile error naming the class and `$dsn` |
+| A circular dependency (A needs B needs A) | error showing the cycle | error showing the cycle | PHP runs out of memory | PHP runs out of memory | error showing the cycle |
+| A class needing an interface with no definition | error naming both | error naming both | a `TypeError` | "not found" for the class asked for | compile error naming both |
+| A `?Mailer` parameter, no mailer available | passes null | error | a `TypeError` | error | passes null |
 | PHPStan's type of `get(Greeter::class)`, no extension | `Greeter` | `mixed` | `mixed` | `Greeter` | `object` [^symfony-phpstan] |
 | Compiled to PHP | no | optional [^php-di-compile] | no | no | yes [^symfony-compile] |
 | Other packages it installs (besides `psr/container`) | 0 | 2 | 1 | 9 | 4 |
 | Lines of PHP in the package | ~230 | ~5,500 | ~2,500 | ~2,800 | ~28,700 |
 
-[^league-cache]: Shared once its `ReflectionContainer` is made with `cacheResolutions: true`
+[^league-cache]: Shared once its `ReflectionContainer` is created with `cacheResolutions: true`
     ([league/container: auto wiring](https://container.thephpleague.com/5.x/auto-wiring/)).
 [^singleton]: Shared once bound with `singleton()`
     ([Laravel: service container](https://laravel.com/docs/13.x/container)).
-[^has]: `has()` is true for what is bound; `get()` still builds the class.
+[^has]: `has()` is true only for what was bound; `get()` still autowires the class.
 [^symfony-phpstan]: [phpstan/phpstan-symfony](https://github.com/phpstan/phpstan-symfony) types
     it from the compiled container.
 [^php-di-compile]: [PHP-DI: performances](https://php-di.org/doc/performances.html).
 [^symfony-compile]: [Symfony: compiling the container](https://symfony.com/doc/current/components/dependency_injection/compilation.html).
 
-The scripts and their full output (every message as each container gave it) are in
-[`comparison/`](https://github.com/tkotosz/container/tree/main/comparison): `composer install`
-there, then `php run.php`.
+The scripts and their full output (every message each container produced) are in
+[`comparison/`](https://github.com/tkotosz/container/tree/main/comparison): run
+`composer install` there, then `php run.php`.
 
-### When to use another one
+### When to use another container
 
-This container does only what is above. Use one of the others when you need:
+This one does only what is described above. Pick another one when you need:
 
-- **Speed at scale.** It reads constructors with reflection the first time each class is asked
-  for, and `has()` walks the constructor chain. Symfony, and PHP-DI when compiled, do that work
-  ahead of time.
-- **A new object on each `get()`, or lazy objects.** Here every entry is shared, and built when
-  first asked for.
-- **Configuration values injected by parameter name, tags, decorators, contextual bindings,
-  setter or property injection, or attributes such as `#[Inject]`.** None of these are here; a
-  closure definition covers the rare case.
-- **Errors before the application runs.** Symfony finds the mistakes above when it compiles. Here
-  they show on the first `get()`, so a test that gets each top-level entry is the way to catch
-  them.
+- **Performance at scale.** This container uses reflection the first time each class is asked
+  for, and `has()` walks the constructor chain. Symfony, and PHP-DI in compiled mode, do this
+  work ahead of time.
+- **A new object on each `get()`, or lazy services.** Here every service is shared and created
+  on first use.
+- **Config values injected by parameter name, tags, decorators, contextual binding, setter or
+  property injection, or attributes such as `#[Inject]`.** None of these exist here; a factory
+  closure covers the occasional case.
+- **Catching mistakes before the application runs.** Symfony finds the problems above when it
+  compiles. Here they show up on the first `get()`, so write a test that calls `get()` for each
+  top-level service.
 
 ## License
 

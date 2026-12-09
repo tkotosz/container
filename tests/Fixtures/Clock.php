@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tkotosz\Container\Tests\Fixtures;
 
-/** Built with nothing: no constructor. */
+/** No constructor: autowired with nothing. */
 final class Clock
 {
 }

@@ -7,30 +7,28 @@ namespace Tkotosz\Container;
 use Psr\Container\ContainerInterface;
 
 /**
- * Builds an application's objects, each once. A class is built from its constructor: a parameter
- * typed with a class or an interface gets the container's entry for it; otherwise its default
- * value, or null when it takes null. What that can't build has a definition, by the name asked
- * for:
+ * A PSR-11 container that autowires classes by their constructor types and creates each service
+ * once. What autowiring can't handle gets a definition, keyed by the id asked for:
  *
- * - a class name: that class is built instead (`Mailer::class => SmtpMailer::class`);
- * - a closure: called once with the container, its result the entry;
- * - any other object: the entry, as it is (a test replacing a part).
+ * - a class name: an alias (`Mailer::class => SmtpMailer::class`);
+ * - a closure: a factory, called once with the container;
+ * - any other object: returned as it is (for example a test double).
  *
- * A failure names the chain of entries that led to it (`Api → CreateUser → Users`).
+ * Errors show the dependency chain that led to them (`Api → CreateUser → Users`).
  */
 final class Container implements ContainerInterface
 {
-    /** @var array<string, mixed> each entry built, by name */
+    /** @var array<string, mixed> the services created so far, by id */
     private array $built = [];
 
-    /** @var list<string> the entries being built, the first asked for first */
+    /** @var list<string> the ids being created right now, outermost first: the dependency chain */
     private array $building = [];
 
     /**
-     * The container is an entry itself, as `Container` and as PSR-11's `ContainerInterface`,
-     * unless a definition gives those names something else.
+     * The container provides itself under `Container` and PSR-11's `ContainerInterface`, unless
+     * the definitions use those ids.
      *
-     * @param array<string, string|object> $definitions by the name asked for: a class or an interface
+     * @param array<string, string|object> $definitions by id, usually a class or interface name
      */
     public function __construct(private readonly array $definitions = [])
     {
@@ -42,13 +40,13 @@ final class Container implements ContainerInterface
     }
 
     /**
-     * The entry for a name, built the first time it is asked for.
+     * The service for an id: created on the first call, the same one afterwards.
      *
      * @template T of object
      * @param class-string<T>|string $id
      * @return ($id is class-string<T> ? T : mixed)
-     * @throws NotFound nothing for the name: no definition, and no class it can build
-     * @throws CannotBuild the entry, or one it needs, could not be built
+     * @throws NotFound nothing is defined under the id, and it can't be autowired
+     * @throws CannotBuild creating the service, or one of its dependencies, failed
      */
     public function get(string $id): mixed
     {
@@ -65,7 +63,7 @@ final class Container implements ContainerInterface
                 throw new CannotBuild(sprintf('Cannot build %s: its definition gives %s', self::chain($this->building), get_debug_type($entry)));
             }
         } catch (NotFound $e) {
-            // something an entry needs, missing: the entry asked for is there, but can't be built
+            // a missing dependency: the id asked for exists, so it is not "not found" (PSR-11)
             throw count($this->building) > 1 ? new CannotBuild($e->getMessage(), previous: $e) : $e;
         } finally {
             array_pop($this->building);
@@ -75,9 +73,9 @@ final class Container implements ContainerInterface
     }
 
     /**
-     * Whether `get()` gives an entry for the name, found without building anything: an entry
-     * already built, a definition that gives one, or a class whose constructor gets what it
-     * needs. When true, `get()` fails only if a constructor or a closure fails.
+     * Whether `get()` would succeed, checked without creating anything: it follows aliases,
+     * checks that definitions match the id's type, and checks constructors down the dependency
+     * chain. When true, `get()` fails only if a constructor or a factory closure throws.
      */
     public function has(string $id): bool
     {
@@ -95,7 +93,7 @@ final class Container implements ContainerInterface
         try {
             return $definition($this);
         } catch (CannotBuild $e) {
-            // an entry the closure asked for: its own message names the chain
+            // a dependency the closure asked for failed: its message already shows the chain
             throw $e;
         } catch (\Throwable $e) {
             throw new CannotBuild(sprintf('Cannot build %s: its definition failed: %s', self::chain($this->building), $e->getMessage()), previous: $e);
@@ -125,7 +123,7 @@ final class Container implements ContainerInterface
             } elseif ($parameter->allowsNull()) {
                 $arguments[$parameter->getName()] = null;
             } elseif ($dependency !== null) {
-                // it fails, naming what is missing further down
+                // throws, and the error says what is missing further down
                 $arguments[$parameter->getName()] = $this->get($dependency);
             } else {
                 throw new CannotBuild(sprintf('Cannot build %s: its parameter $%s (%s) has no default value: give the class a definition', self::chain($this->building), $parameter->getName(), $parameter->getType() ?? 'with no type'));
@@ -139,11 +137,11 @@ final class Container implements ContainerInterface
     }
 
     /**
-     * Whether `get()` gives an entry for the name, the way `get()` would build it. A name already
-     * on the way is not: needing it again is a cycle, and `get()` names it. A closure's result is
-     * known only once it runs, so a closure counts as giving an entry.
+     * Whether `get()` would succeed for the id, decided the same way `get()` creates it. An id
+     * already in `$seen` is a circular dependency, so it is not available. A factory closure
+     * always counts as available: what it returns is known only once it runs.
      *
-     * @param array<string, true> $seen the names on the way here
+     * @param array<string, true> $seen the ids in the dependency chain leading here
      */
     private function buildable(string $id, array $seen): bool
     {
@@ -176,13 +174,13 @@ final class Container implements ContainerInterface
         return true;
     }
 
-    /** Whether the name is a class or an interface: its entry must be an instance of it. */
+    /** Whether the id is a class or interface name, so its service must be an instance of it. */
     private static function isType(string $name): bool
     {
         return class_exists($name) || interface_exists($name);
     }
 
-    /** The class or interface a parameter's type names, if it names one only (`Users`, `?Users`). */
+    /** The class or interface of a parameter's type, when the type is a single one (`Users`, `?Users`). */
     private static function dependency(\ReflectionParameter $parameter): ?string
     {
         $type = $parameter->getType();
