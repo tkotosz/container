@@ -27,7 +27,7 @@ use Tkotosz\Container\Tests\Fixtures\Shape;
 use Tkotosz\Container\Tests\Fixtures\Signup;
 use Tkotosz\Container\Tests\Fixtures\Tree;
 
-/** Each class built from its constructor, or as a definition says; once; and a failure naming its chain. */
+/** Autowiring, definitions, shared services, has() agreeing with get(), and errors showing the chain. */
 final class ContainerTest extends TestCase
 {
     public function testAClassIsBuiltFromItsConstructorItsStringLeftToItsDefault(): void
@@ -181,7 +181,7 @@ final class ContainerTest extends TestCase
                 $container->get($id);
                 self::fail("built $id");
             } catch (ContainerExceptionInterface) {
-                // either error PSR-11 allows: NotFound for the name, CannotBuild for what it needs
+                // NotFound for the id itself, CannotBuild for a dependency: PSR-11 allows either here
             }
         }
     }
@@ -272,7 +272,7 @@ final class ContainerTest extends TestCase
                 $container->get($id);
                 self::fail("built: $case");
             } catch (CannotBuild) {
-                // the name has a definition: what fails is what it gives
+                // the id is defined, so the error is CannotBuild, not NotFound
             }
         }
         self::assertTrue(new Container(['mailer' => OutboxMailer::class, Mailer::class => 'mailer'])->has(Mailer::class), 'a name that is not a class, on the way');

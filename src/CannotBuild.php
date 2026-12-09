@@ -7,9 +7,9 @@ namespace Tkotosz\Container;
 use Psr\Container\ContainerExceptionInterface;
 
 /**
- * An entry the container could not build, with the chain of entries that led to it
- * (`Api → CreateUser → Users`): a parameter given nothing, a cycle, a definition that failed or
- * gave something other than the class asked for.
+ * Creating a service or one of its dependencies failed: a parameter with no value, a circular
+ * dependency, a definition giving the wrong type, or a constructor or factory that threw. The
+ * message shows the dependency chain (`Api → CreateUser → Users`).
  */
 final class CannotBuild extends \RuntimeException implements ContainerExceptionInterface
 {

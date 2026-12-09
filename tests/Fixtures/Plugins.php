@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tkotosz\Container\Tests\Fixtures;
 
-/** Takes any number of mailers: a variadic parameter is left empty. */
+/** A variadic parameter: left empty by autowiring. */
 final readonly class Plugins
 {
     /** @var list<Mailer> */

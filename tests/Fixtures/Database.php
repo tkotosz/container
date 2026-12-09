@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tkotosz\Container\Tests\Fixtures;
 
-/** Needs a string with no default: built from a definition only. */
+/** Needs a string with no default: can't be autowired, needs a definition. */
 final readonly class Database
 {
     public function __construct(public string $dsn)

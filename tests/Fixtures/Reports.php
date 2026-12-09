@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tkotosz\Container\Tests\Fixtures;
 
-/** Needs what needs a definition: the chain of an error. */
+/** Depends on Database, which needs a definition: for errors showing the chain. */
 final readonly class Reports
 {
     public function __construct(public Database $database)
