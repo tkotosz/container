@@ -3,7 +3,7 @@
 A small [PSR-11](https://www.php-fig.org/psr/psr-11/) container. It builds a class from its
 constructor with no configuration, builds each entry once, takes a few definitions for what it
 cannot build, types `get()` for PHPStan, and names the chain of entries when something cannot be
-built. About 200 lines, and nothing but `psr/container` beside it.
+built. About 230 lines, and nothing but `psr/container` beside it.
 
 ```sh
 composer require tkotosz/container
@@ -51,8 +51,10 @@ final readonly class SignUp
 }
 
 $container = new Container([
-    Mailer::class => LogMailer::class,                           // an interface: the class to build
-    Database::class => static fn (): Database => new Database('sqlite::memory:'), // a closure: called once
+    // an interface: the class to build
+    Mailer::class => LogMailer::class,
+    // a closure: called once, its result the entry
+    Database::class => static fn (): Database => new Database('sqlite::memory:'),
 ]);
 
 $container->get(SignUp::class)('ada@example.com');
@@ -73,7 +75,9 @@ For each constructor parameter, in order:
    further down;
 5. otherwise (`string $dsn`, no default): an error; give the class a definition.
 
-A variadic parameter is left empty. A union or intersection type counts as no class.
+A variadic parameter is left empty. A union or intersection type counts as no class. An entry
+that is already being built is not one the container can give: a parameter that would need it
+again gets its default or null, and otherwise the cycle is an error.
 
 ## Definitions
 
@@ -86,19 +90,29 @@ The constructor takes definitions by the name asked for, usually a class or an i
 | any other object (`Clock::class => $frozenClock`) | that object, as it is (a test replacing a part) |
 
 A name that is not a class can have a definition too, and a closure may return any value:
-`'database.dsn' => fn (): string => getenv('DATABASE_DSN') ?: 'sqlite::memory:'`.
+`'database.dsn' => fn (): string => getenv('DATABASE_DSN') ?: 'sqlite::memory:'`. A string
+definition is always the name of another entry, never a value: `'database.dsn' =>
+'sqlite::memory:'` asks for an entry called `sqlite::memory:`.
+
+Only a `Closure` is called. An invokable object is an entry like any other object; make it a
+closure to have it called: `Clock::class => $clockFactory(...)`.
 
 An entry asked for by a class or interface name must be an instance of it: a definition giving
 something else is an error (`Cannot build Mailer: its definition gives Clock`).
+
+The container is an entry itself: a parameter typed `Container` or PSR-11's `ContainerInterface`
+gets the container, unless a definition gives that name something else.
 
 ## has() and get()
 
 - `get($id)` builds the entry the first time and keeps it. If building fails, nothing is kept, so
   the next `get()` tries again.
-- `has($id)` is true for a name with a definition, an entry already built, or a class whose
-  constructor gets what it needs (checked down the chain, without building anything). So when
-  `has()` says false, `get()` throws; when it says true, `get()` gives the entry unless a
-  constructor or a closure fails while building it.
+- `has($id)` answers whether `get($id)` gives an entry, without building anything: it is true
+  for an entry already built, a definition that gives one (followed down to what it names, and
+  checked against the class or interface asked for), or a class whose constructor gets what it
+  needs (checked down the chain). So when `has()` says false, `get()` throws; when it says true,
+  `get()` gives the entry unless a constructor or a closure fails while building it. What a
+  closure returns is known only once it runs, so a closure definition counts as giving an entry.
 
 ## Errors
 
@@ -108,9 +122,10 @@ Both are PSR-11's:
   and is not a class the container can build: an interface, an abstract class, a class with no
   public constructor, or no class at all.
 - `CannotBuild` (`ContainerExceptionInterface`): the entry exists, but it or something it needs
-  could not be built. This covers a parameter given nothing, a cycle, a constructor or closure
-  that threw (kept as the previous exception), or something missing further down. PSR-11 asks
-  that a missing dependency not come out as "not found" for the entry asked for.
+  could not be built. This covers a parameter given nothing, a cycle, a definition giving
+  something other than the class asked for, a constructor or closure that threw (kept as the
+  previous exception), or something missing further down. PSR-11 asks that a missing dependency
+  not come out as "not found" for the entry asked for.
 
 Every message names the chain of entries that led to it:
 
@@ -166,7 +181,7 @@ Each was used as it comes:
 | PHPStan's type of `get(Greeter::class)`, no extension | `Greeter` | `mixed` | `mixed` | `Greeter` | `object` [^symfony-phpstan] |
 | Compiled to PHP | no | optional [^php-di-compile] | no | no | yes [^symfony-compile] |
 | Other packages it installs (besides `psr/container`) | 0 | 2 | 1 | 9 | 4 |
-| Lines of PHP in the package | ~200 | ~5,500 | ~2,500 | ~2,800 | ~28,700 |
+| Lines of PHP in the package | ~230 | ~5,500 | ~2,500 | ~2,800 | ~28,700 |
 
 [^league-cache]: Shared once its `ReflectionContainer` is made with `cacheResolutions: true`
     ([league/container: auto wiring](https://container.thephpleague.com/5.x/auto-wiring/)).
