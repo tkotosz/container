@@ -15,12 +15,15 @@ use Tkotosz\Container\Tests\Fixtures\Broken;
 use Tkotosz\Container\Tests\Fixtures\Chicken;
 use Tkotosz\Container\Tests\Fixtures\Clock;
 use Tkotosz\Container\Tests\Fixtures\Database;
+use Tkotosz\Container\Tests\Fixtures\Garden;
 use Tkotosz\Container\Tests\Fixtures\Greeter;
 use Tkotosz\Container\Tests\Fixtures\Lookup;
 use Tkotosz\Container\Tests\Fixtures\Mailer;
+use Tkotosz\Container\Tests\Fixtures\Message;
 use Tkotosz\Container\Tests\Fixtures\OutboxMailer;
 use Tkotosz\Container\Tests\Fixtures\Plugins;
 use Tkotosz\Container\Tests\Fixtures\Quiet;
+use Tkotosz\Container\Tests\Fixtures\Reply;
 use Tkotosz\Container\Tests\Fixtures\Reports;
 use Tkotosz\Container\Tests\Fixtures\Seed;
 use Tkotosz\Container\Tests\Fixtures\Shape;
@@ -254,6 +257,49 @@ final class ContainerTest extends TestCase
         self::assertNull($container->get(Tree::class)->seed, 'no seed: it would need the tree being built');
         self::assertTrue($container->has(Seed::class));
         self::assertNull($container->get(Seed::class)->tree->seed);
+    }
+
+    public function testAClassManyOthersNeedIsCheckedOnce(): void
+    {
+        // 24 layers of two classes, each taking both classes of the layer below: 2^24 paths from
+        // the top. Checking each path again would take minutes; checking each class once is quick.
+        $namespace = 'Tkotosz\Container\Tests\Generated';
+        $code = "namespace $namespace;\n";
+        for ($layer = 23; $layer >= 0; $layer--) {
+            $below = $layer === 23 ? '' : sprintf('public L%1$dA $a, public L%1$dB $b', $layer + 1);
+            $code .= "final readonly class L{$layer}A { public function __construct($below) {} }\n";
+            $code .= "final readonly class L{$layer}B { public function __construct($below) {} }\n";
+        }
+        eval($code);
+
+        $start = hrtime(true);
+        $container = new Container();
+        self::assertTrue($container->has("$namespace\\L0A"));
+        self::assertIsObject($container->get("$namespace\\L0A"));
+        self::assertLessThan(1.0, (hrtime(true) - $start) / 1e9, 'seconds');
+    }
+
+    public function testACheckMadeWhileAServiceIsBeingCreatedStartsFromItsOwnChain(): void
+    {
+        // Asked from the factory, a Seed is available: the Tree it needs has a factory. While that
+        // factory runs, the Tree is being created, so a Seed would need itself: the Garden gets null.
+        $container = new Container([Tree::class => static function (Container $c): Tree {
+            self::assertTrue($c->has(Seed::class));
+            $c->get(Garden::class);
+
+            return new Tree();
+        }]);
+
+        $container->get(Tree::class);
+
+        self::assertNull($container->get(Garden::class)->seed);
+    }
+
+    public function testAParameterTypedParentGetsTheParentClass(): void
+    {
+        $reply = new Container()->get(Reply::class);
+
+        self::assertSame(Message::class, $reply->original::class);
     }
 
     public function testHasFollowsADefinitionToWhatItGives(): void

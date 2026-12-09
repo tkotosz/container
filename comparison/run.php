@@ -41,7 +41,7 @@ $questions = [
     }],
     'gives the same object each time' => [[Greeter::class, Clock::class], static fn (ContainerInterface $c): string => $c->get(Greeter::class) === $c->get(Greeter::class) ? 'yes' : 'no: a new one each time'],
     'has() for a class it can build, with no configuration' => [[Greeter::class, Clock::class], static fn (ContainerInterface $c): string => $c->has(Greeter::class) ? 'true' : 'false'],
-    'has() for a class it cannot build (a text with no default, further down)' => [[Reports::class, Database::class], static fn (ContainerInterface $c): string => $c->has(Reports::class) ? 'true' : 'false'],
+    'has() for a class it cannot build (a `string` with no default, further down)' => [[Reports::class, Database::class], static fn (ContainerInterface $c): string => $c->has(Reports::class) ? 'true' : 'false'],
     'get() for that class' => [[Reports::class, Database::class], static fn (ContainerInterface $c): string => 'built: ' . get_debug_type($c->get(Reports::class))],
     'a cycle' => [[Chicken::class, Egg::class], static fn (ContainerInterface $c): string => 'built: ' . get_debug_type($c->get(Chicken::class))],
     'an interface with no definition' => [[], static fn (ContainerInterface $c): string => 'built: ' . get_debug_type($c->get(Mailer::class))],

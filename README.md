@@ -11,7 +11,7 @@ A small [PSR-11](https://www.php-fig.org/psr/psr-11/) dependency injection conta
 - **Typed for PHPStan.** `get(Mailer::class)` is a `Mailer`, with no extension.
 - **Clear errors.** A failure shows the whole dependency chain, down to the parameter.
 
-About 230 lines of code. Its only dependency is `psr/container`.
+About 270 lines of code. Its only dependency is `psr/container`.
 
 ```sh
 composer require tkotosz/container
@@ -89,6 +89,9 @@ Variadic parameters are left empty. Union and intersection types count as having
 
 A service that is still being created can't be passed to a parameter. In a circular dependency,
 that parameter falls back to its default or to null; if it has neither, the cycle is an error.
+The service created with that default or null is shared like any other, so it keeps it even after
+the other service exists. Which side of the cycle gets the null depends on which one is asked for
+first.
 
 ## Definitions
 
@@ -234,7 +237,7 @@ Each was set up the default way:
 | PHPStan's type of `get(Greeter::class)`, no extension | `Greeter` | `mixed` | `mixed` | `Greeter` | `object` [^symfony-phpstan] |
 | Compiled to PHP | no | optional [^php-di-compile] | no | no | yes [^symfony-compile] |
 | Other packages it installs (besides `psr/container`) | 0 | 2 | 1 | 9 | 4 |
-| Lines of PHP in the package | ~230 | ~5,500 | ~2,500 | ~2,800 | ~28,700 |
+| Lines of PHP in the package | ~270 | ~5,500 | ~2,500 | ~2,800 | ~28,700 |
 
 [^league-cache]: Shared once its `ReflectionContainer` is created with `cacheResolutions: true`
     ([league/container: auto wiring](https://container.thephpleague.com/5.x/auto-wiring/)).
