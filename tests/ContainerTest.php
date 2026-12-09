@@ -6,6 +6,7 @@ namespace Tkotosz\Container\Tests;
 
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerExceptionInterface;
+use Psr\Container\ContainerInterface;
 use Psr\Container\NotFoundExceptionInterface;
 use Tkotosz\Container\CannotBuild;
 use Tkotosz\Container\Container;
@@ -15,18 +16,21 @@ use Tkotosz\Container\Tests\Fixtures\Chicken;
 use Tkotosz\Container\Tests\Fixtures\Clock;
 use Tkotosz\Container\Tests\Fixtures\Database;
 use Tkotosz\Container\Tests\Fixtures\Greeter;
+use Tkotosz\Container\Tests\Fixtures\Lookup;
 use Tkotosz\Container\Tests\Fixtures\Mailer;
 use Tkotosz\Container\Tests\Fixtures\OutboxMailer;
 use Tkotosz\Container\Tests\Fixtures\Plugins;
 use Tkotosz\Container\Tests\Fixtures\Quiet;
 use Tkotosz\Container\Tests\Fixtures\Reports;
+use Tkotosz\Container\Tests\Fixtures\Seed;
 use Tkotosz\Container\Tests\Fixtures\Shape;
 use Tkotosz\Container\Tests\Fixtures\Signup;
+use Tkotosz\Container\Tests\Fixtures\Tree;
 
 /** Each class built from its constructor, or as a definition says; once; and a failure naming its chain. */
 final class ContainerTest extends TestCase
 {
-    public function testAClassIsBuiltFromItsConstructorItsTextLeftToItsDefault(): void
+    public function testAClassIsBuiltFromItsConstructorItsStringLeftToItsDefault(): void
     {
         $greeter = new Container()->get(Greeter::class);
 
@@ -87,7 +91,7 @@ final class ContainerTest extends TestCase
         self::assertTrue($container->has(Greeter::class), 'a class built from its constructor');
         self::assertTrue($container->has(Mailer::class), 'an interface with a definition');
         self::assertTrue($container->has(Signup::class), 'a class taking it');
-        self::assertFalse($container->has(Database::class), 'a text with no default');
+        self::assertFalse($container->has(Database::class), 'a string with no default');
         self::assertFalse($container->has(Reports::class), 'a class taking that');
         self::assertFalse(new Container()->has(Mailer::class), 'an interface with no definition');
         self::assertFalse($container->has('nothing'), 'not a class');
@@ -148,7 +152,7 @@ final class ContainerTest extends TestCase
     {
         $container = new Container([
             'database.dsn' => static fn (): string => 'sqlite::memory:',
-            Database::class => static fn (Container $c): Database => new Database(self::text($c->get('database.dsn'))),
+            Database::class => static fn (Container $c): Database => new Database(self::string($c->get('database.dsn'))),
         ]);
 
         self::assertTrue($container->has('database.dsn'));
@@ -167,11 +171,11 @@ final class ContainerTest extends TestCase
     {
         $container = new Container([Mailer::class => OutboxMailer::class]);
 
-        foreach ([Greeter::class, Mailer::class, Signup::class, Quiet::class, Plugins::class] as $id) {
+        foreach ([Greeter::class, Mailer::class, Signup::class, Quiet::class, Plugins::class, Tree::class, Seed::class] as $id) {
             self::assertTrue($container->has($id), $id);
             self::assertSame($container->get($id), $container->get($id), $id);
         }
-        foreach (['nothing', Database::class, Reports::class, Shape::class] as $id) {
+        foreach (['nothing', Database::class, Reports::class, Shape::class, Chicken::class] as $id) {
             self::assertFalse($container->has($id), $id);
             try {
                 $container->get($id);
@@ -214,7 +218,7 @@ final class ContainerTest extends TestCase
         $this->expectException(CannotBuild::class);
         $this->expectExceptionMessage('Nothing for Tkotosz\Container\Tests\Fixtures\Database → database.dsn: no class has that name, and there is no definition of it');
 
-        new Container([Database::class => static fn (Container $c): Database => new Database(self::text($c->get('database.dsn')))])->get(Database::class);
+        new Container([Database::class => static fn (Container $c): Database => new Database(self::string($c->get('database.dsn')))])->get(Database::class);
     }
 
     public function testAnEntryThatFailedIsTriedAgainNextTime(): void
@@ -237,9 +241,58 @@ final class ContainerTest extends TestCase
         self::assertSame(2, $tries);
     }
 
-    public function testACycleIsOneHasSaysYesTo(): void
+    public function testACycleIsOneHasSaysNoTo(): void
     {
-        self::assertTrue(new Container()->has(Chicken::class), 'get() tells the cycle');
+        self::assertFalse(new Container()->has(Chicken::class), 'get() names the cycle');
+    }
+
+    public function testACycleThroughAParameterTakingNullIsBuiltWithNull(): void
+    {
+        $container = new Container();
+
+        self::assertTrue($container->has(Tree::class));
+        self::assertNull($container->get(Tree::class)->seed, 'no seed: it would need the tree being built');
+        self::assertTrue($container->has(Seed::class));
+        self::assertNull($container->get(Seed::class)->tree->seed);
+    }
+
+    public function testHasFollowsADefinitionToWhatItGives(): void
+    {
+        $definitions = [
+            'missing' => [Mailer::class => 'Nope'],
+            'another class' => [Mailer::class => Clock::class],
+            'an object of another class' => [Mailer::class => new Clock()],
+            'itself' => [Clock::class => Clock::class],
+        ];
+        foreach ($definitions as $case => $definition) {
+            $container = new Container($definition);
+            $id = array_key_first($definition);
+            self::assertFalse($container->has($id), $case);
+            try {
+                $container->get($id);
+                self::fail("built: $case");
+            } catch (CannotBuild) {
+                // the name has a definition: what fails is what it gives
+            }
+        }
+        self::assertTrue(new Container(['mailer' => OutboxMailer::class, Mailer::class => 'mailer'])->has(Mailer::class), 'a name that is not a class, on the way');
+    }
+
+    public function testTheContainerIsAnEntryItself(): void
+    {
+        $container = new Container();
+        $lookup = $container->get(Lookup::class);
+
+        self::assertSame($container, $lookup->container);
+        self::assertSame($container, $lookup->psr);
+        self::assertTrue($container->has(ContainerInterface::class));
+    }
+
+    public function testADefinitionGoesOverTheContainerAsAnEntry(): void
+    {
+        $other = new Container();
+
+        self::assertSame($other, new Container([ContainerInterface::class => $other])->get(ContainerInterface::class));
     }
 
     public function testItsErrorsAreThoseOfPsr11(): void
@@ -248,8 +301,8 @@ final class ContainerTest extends TestCase
         self::assertInstanceOf(ContainerExceptionInterface::class, new CannotBuild());
     }
 
-    private static function text(mixed $value): string
+    private static function string(mixed $value): string
     {
-        return is_string($value) ? $value : throw new \UnexpectedValueException('not a text: ' . get_debug_type($value));
+        return is_string($value) ? $value : throw new \UnexpectedValueException('not a string: ' . get_debug_type($value));
     }
 }

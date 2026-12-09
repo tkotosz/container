@@ -26,9 +26,19 @@ final class Container implements ContainerInterface
     /** @var list<string> the entries being built, the first asked for first */
     private array $building = [];
 
-    /** @param array<string, string|object> $definitions by the name asked for: a class or an interface */
+    /**
+     * The container is an entry itself, as `Container` and as PSR-11's `ContainerInterface`,
+     * unless a definition gives those names something else.
+     *
+     * @param array<string, string|object> $definitions by the name asked for: a class or an interface
+     */
     public function __construct(private readonly array $definitions = [])
     {
+        foreach ([self::class, ContainerInterface::class] as $name) {
+            if (!array_key_exists($name, $definitions)) {
+                $this->built[$name] = $this;
+            }
+        }
     }
 
     /**
@@ -51,7 +61,7 @@ final class Container implements ContainerInterface
         $this->building[] = $id;
         try {
             $entry = array_key_exists($id, $this->definitions) ? $this->defined($this->definitions[$id]) : $this->construct($id);
-            if ((class_exists($id) || interface_exists($id)) && !$entry instanceof $id) {
+            if (self::isType($id) && !$entry instanceof $id) {
                 throw new CannotBuild(sprintf('Cannot build %s: its definition gives %s', self::chain($this->building), get_debug_type($entry)));
             }
         } catch (NotFound $e) {
@@ -64,7 +74,11 @@ final class Container implements ContainerInterface
         return $this->built[$id] = $entry;
     }
 
-    /** Whether there is an entry for the name: a definition, or a class it can build. */
+    /**
+     * Whether `get()` gives an entry for the name, found without building anything: an entry
+     * already built, a definition that gives one, or a class whose constructor gets what it
+     * needs. When true, `get()` fails only if a constructor or a closure fails.
+     */
     public function has(string $id): bool
     {
         return $this->buildable($id, []);
@@ -80,7 +94,8 @@ final class Container implements ContainerInterface
         }
         try {
             return $definition($this);
-        } catch (NotFound|CannotBuild $e) {
+        } catch (CannotBuild $e) {
+            // an entry the closure asked for: its own message names the chain
             throw $e;
         } catch (\Throwable $e) {
             throw new CannotBuild(sprintf('Cannot build %s: its definition failed: %s', self::chain($this->building), $e->getMessage()), previous: $e);
@@ -103,7 +118,7 @@ final class Container implements ContainerInterface
             $dependency = self::dependency($parameter);
             if ($parameter->isVariadic()) {
                 continue;
-            } elseif ($dependency !== null && $this->has($dependency)) {
+            } elseif ($dependency !== null && $this->buildable($dependency, array_fill_keys($this->building, true))) {
                 $arguments[$parameter->getName()] = $this->get($dependency);
             } elseif ($parameter->isDefaultValueAvailable()) {
                 continue;
@@ -124,16 +139,28 @@ final class Container implements ContainerInterface
     }
 
     /**
-     * Whether the name has a definition, an entry built, or is a class whose constructor takes
-     * what the container has. A class already on the way is taken as one: `get()` tells the
-     * cycle.
+     * Whether `get()` gives an entry for the name, the way `get()` would build it. A name already
+     * on the way is not: needing it again is a cycle, and `get()` names it. A closure's result is
+     * known only once it runs, so a closure counts as giving an entry.
      *
-     * @param array<string, true> $seen the classes on the way here
+     * @param array<string, true> $seen the names on the way here
      */
     private function buildable(string $id, array $seen): bool
     {
-        if (array_key_exists($id, $this->built) || array_key_exists($id, $this->definitions) || isset($seen[$id])) {
+        if (array_key_exists($id, $this->built)) {
             return true;
+        }
+        if (isset($seen[$id])) {
+            return false;
+        }
+        if (array_key_exists($id, $this->definitions)) {
+            $definition = $this->definitions[$id];
+            if (is_string($definition)) {
+                return $this->buildable($definition, [...$seen, $id => true])
+                    && (!self::isType($id) || !self::isType($definition) || is_a($definition, $id, true));
+            }
+
+            return $definition instanceof \Closure || !self::isType($id) || $definition instanceof $id;
         }
         if (!class_exists($id) || !new \ReflectionClass($id)->isInstantiable()) {
             return false;
@@ -147,6 +174,12 @@ final class Container implements ContainerInterface
         }
 
         return true;
+    }
+
+    /** Whether the name is a class or an interface: its entry must be an instance of it. */
+    private static function isType(string $name): bool
+    {
+        return class_exists($name) || interface_exists($name);
     }
 
     /** The class or interface a parameter's type names, if it names one only (`Users`, `?Users`). */
