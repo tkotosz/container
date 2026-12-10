@@ -1,0 +1,9 @@
+{
+    // Mutation testing: `infection` changes src/ in small ways and checks that a test fails.
+    // The mutants still left are ones that can't change behavior (a variadic parameter is
+    // always last, values that are never read, nullsafe calls that never meet null).
+    "source": {
+        "directories": ["src"]
+    },
+    "minCoveredMsi": 95
+}

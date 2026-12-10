@@ -173,7 +173,7 @@ that holds it.
 Both exceptions implement PSR-11's interfaces:
 
 - `NotFound` (`NotFoundExceptionInterface`): nothing is defined under the id, and the container
-  can't autowire it: it is an interface, an abstract class, a class without a public
+  can't autowire it: it is an interface, an abstract class, an enum, a class without a public
   constructor, or not a class at all.
 - `CannotBuild` (`ContainerExceptionInterface`): the id exists, but creating it or one of its
   dependencies failed: a parameter with no value, a circular dependency, a definition giving the

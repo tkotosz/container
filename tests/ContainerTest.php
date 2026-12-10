@@ -15,12 +15,15 @@ use Tkotosz\Container\Tests\Fixtures\Broken;
 use Tkotosz\Container\Tests\Fixtures\Chicken;
 use Tkotosz\Container\Tests\Fixtures\Clock;
 use Tkotosz\Container\Tests\Fixtures\Database;
+use Tkotosz\Container\Tests\Fixtures\Game;
 use Tkotosz\Container\Tests\Fixtures\Garden;
 use Tkotosz\Container\Tests\Fixtures\Greeter;
 use Tkotosz\Container\Tests\Fixtures\Lookup;
 use Tkotosz\Container\Tests\Fixtures\Mailer;
+use Tkotosz\Container\Tests\Fixtures\Note;
 use Tkotosz\Container\Tests\Fixtures\Message;
 use Tkotosz\Container\Tests\Fixtures\OutboxMailer;
+use Tkotosz\Container\Tests\Fixtures\Paper;
 use Tkotosz\Container\Tests\Fixtures\Plugins;
 use Tkotosz\Container\Tests\Fixtures\Quiet;
 use Tkotosz\Container\Tests\Fixtures\Reply;
@@ -28,7 +31,9 @@ use Tkotosz\Container\Tests\Fixtures\Reports;
 use Tkotosz\Container\Tests\Fixtures\Seed;
 use Tkotosz\Container\Tests\Fixtures\Shape;
 use Tkotosz\Container\Tests\Fixtures\Signup;
+use Tkotosz\Container\Tests\Fixtures\Status;
 use Tkotosz\Container\Tests\Fixtures\Tree;
+use Tkotosz\Container\Tests\Fixtures\Welcome;
 
 /** Autowiring, definitions, shared services, has() agreeing with get(), and errors showing the chain. */
 final class ContainerTest extends TestCase
@@ -76,7 +81,10 @@ final class ContainerTest extends TestCase
     {
         $greeter = new Greeter(new Clock(), 'Hi');
 
-        self::assertSame($greeter, new Container([Greeter::class => $greeter])->get(Greeter::class));
+        $container = new Container([Greeter::class => $greeter]);
+
+        self::assertTrue($container->has(Greeter::class));
+        self::assertSame($greeter, $container->get(Greeter::class));
     }
 
     public function testAParameterTheContainerCanNotGiveTakesItsDefaultOrNull(): void
@@ -205,6 +213,14 @@ final class ContainerTest extends TestCase
         new Container()->get(Shape::class);
     }
 
+    public function testAnEnumIsNotFound(): void
+    {
+        $this->expectException(NotFound::class);
+        $this->expectExceptionMessage('Nothing for Tkotosz\Container\Tests\Fixtures\Status: an enum needs a definition');
+
+        new Container()->get(Status::class);
+    }
+
     public function testAClosureThatFailsIsAnErrorNamingTheChain(): void
     {
         try {
@@ -218,10 +234,12 @@ final class ContainerTest extends TestCase
 
     public function testAClosureAskingForWhatIsMissingIsAnErrorNamingTheChain(): void
     {
-        $this->expectException(CannotBuild::class);
-        $this->expectExceptionMessage('Nothing for Tkotosz\Container\Tests\Fixtures\Database → database.dsn: no class has that name, and there is no definition of it');
-
-        new Container([Database::class => static fn (Container $c): Database => new Database(self::string($c->get('database.dsn')))])->get(Database::class);
+        try {
+            new Container([Database::class => static fn (Container $c): Database => new Database(self::string($c->get('database.dsn')))])->get(Database::class);
+            self::fail('built');
+        } catch (CannotBuild $e) {
+            self::assertSame('Nothing for Tkotosz\Container\Tests\Fixtures\Database → database.dsn: no class has that name, and there is no definition of it', $e->getMessage());
+        }
     }
 
     public function testAnEntryThatFailedIsTriedAgainNextTime(): void
@@ -300,6 +318,30 @@ final class ContainerTest extends TestCase
         $reply = new Container()->get(Reply::class);
 
         self::assertSame(Message::class, $reply->original::class);
+    }
+
+    public function testAClassNeedingBothSidesOfACycleIsAvailable(): void
+    {
+        // Rock → Paper → Scissors → Rock. Seen from the Rock, a Paper would need the Rock, so it
+        // is not available. Seen from the Game, it is: what was found below the Rock is not
+        // kept for the Game.
+        $container = new Container();
+
+        self::assertTrue($container->has(Game::class));
+        self::assertNull($container->get(Game::class)->rock->paper);
+        self::assertSame($container->get(Paper::class), $container->get(Game::class)->paper);
+    }
+
+    public function testAParameterAfterADefaultIsStillGiven(): void
+    {
+        self::assertInstanceOf(Clock::class, new Container()->get(Welcome::class)->clock);
+    }
+
+    public function testAParameterTypedSelfGetsTheClassDeclaringIt(): void
+    {
+        $note = new Container()->get(Note::class);
+
+        self::assertSame(Message::class, get_debug_type($note->quoted));
     }
 
     public function testHasFollowsADefinitionToWhatItGives(): void

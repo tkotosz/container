@@ -111,7 +111,9 @@ final class Container implements ContainerInterface
         }
         $class = new \ReflectionClass($id);
         if (!$class->isInstantiable()) {
-            throw new NotFound(sprintf('Nothing for %s: an abstract class, or one with no public constructor, needs a definition', self::chain($this->building)));
+            throw new NotFound(sprintf('Nothing for %s: %s', self::chain($this->building), $class->isEnum()
+                ? 'an enum needs a definition'
+                : 'an abstract class, or one with no public constructor, needs a definition'));
         }
         $arguments = [];
         $known = [];
