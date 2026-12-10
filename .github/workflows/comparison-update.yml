@@ -69,7 +69,10 @@ jobs:
         if: steps.pr.outputs.pull-request-number && steps.changes.outputs.routine == 'true'
         env:
           GH_TOKEN: ${{ secrets.COMPARISON_TOKEN || github.token }}
-        run: gh pr merge --auto --squash "${{ steps.pr.outputs.pull-request-number }}"
+        run: |
+          gh pr merge --auto --squash "${{ steps.pr.outputs.pull-request-number }}"
+          # an earlier run may have asked for a review: this one's changes are routine
+          gh pr edit "${{ steps.pr.outputs.pull-request-number }}" --remove-label "needs review"
 
       - name: Keep it for a review (a measured answer changed)
         if: steps.pr.outputs.pull-request-number && steps.changes.outputs.routine != 'true'
