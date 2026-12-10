@@ -70,3 +70,28 @@ jobs:
 
       - name: Run Infection (at least 95% of covered mutants caught)
         run: infection --threads=max --no-progress --show-mutations
+
+  comparison:
+    name: README comparison
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: comparison
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          coverage: none
+          tools: composer:v2
+
+      - name: Install the containers compared (the versions in composer.lock)
+        run: composer install --no-interaction --no-progress
+
+      - name: Run PHPStan on the comparison scripts (level max)
+        run: vendor/bin/phpstan analyse --no-progress
+
+      - name: Check that the README's comparison is what the containers do
+        run: php run.php --check

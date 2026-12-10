@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 // What PHPStan (no extension) reads from get(Greeter::class): `vendor/bin/phpstan analyse -c types.neon`.
 
-use Tkotosz\Container\Tests\Fixtures\Greeter;
+use Tkotosz\Container\Comparison\Fixtures\Greeter;
 
 function tkotosz(Tkotosz\Container\Container $c): void { PHPStan\dumpType($c->get(Greeter::class)); }
 function phpDi(DI\Container $c): void { PHPStan\dumpType($c->get(Greeter::class)); }

@@ -220,8 +220,10 @@ shared, and want no configuration. It also had to have a `get()` that PHPStan un
 `has()` that is accurate, errors that point to the exact parameter, and code small enough to read
 in one sitting.
 
+<!-- comparison: written by comparison/run.php, do not edit by hand -->
+
 To compare, four well-known PSR-11 containers were given the same classes and asked the same
-questions, each at its latest version on Packagist in December 2026:
+questions, at the versions in `comparison/composer.lock`:
 
 - [php-di/php-di](https://packagist.org/packages/php-di/php-di) 7.1.1
 - [league/container](https://packagist.org/packages/league/container) 5.2.0
@@ -230,8 +232,9 @@ questions, each at its latest version on Packagist in December 2026:
 
 Each was set up the default way:
 
-- PHP-DI and illuminate: `new Container()`;
+- PHP-DI: `new Container()`;
 - league: with its `ReflectionContainer` added as a delegate, which is what turns on autowiring;
+- illuminate: `new Container()`;
 - Symfony: each class registered with autowiring, then the container compiled.
 
 | | this one | PHP-DI | league | illuminate | Symfony |
@@ -240,14 +243,14 @@ Each was set up the default way:
 | Returns the same object on every `get()` | yes | yes | no [^league-cache] | no [^singleton] | yes |
 | `has()` for a class it can autowire | true | true | true | false [^has] | true |
 | `has()` for a class it can't build (a dependency needs a `string` with no default) | false | true | true | false | compiling fails first |
-| `get()` for that class | error naming both classes and `$dsn` | error naming both classes and `$dsn` | a `TypeError`: an internal object passed as the `string` | "not found", naming only the class asked for (`$dsn` is in the previous exception) | compile error naming the class and `$dsn` |
-| A circular dependency (A needs B needs A) | error showing the cycle | error showing the cycle | PHP runs out of memory | PHP runs out of memory | error showing the cycle |
-| A class needing an interface with no definition | error naming both | error naming both | a `TypeError` | "not found" for the class asked for | compile error naming both |
-| A `?Mailer` parameter, no mailer available | passes null | error | a `TypeError` | error | passes null |
+| `get()` for that class | error naming `Reports`, `Database` and `$dsn` | error naming `Reports`, `Database` and `$dsn` | a `TypeError`: a `ResolvableArgument` given for a `string` | "not found" naming `Reports` (`Database` and `$dsn` only in the previous exception) | compile error naming `Database` and `$dsn` |
+| A circular dependency (A needs B needs A) | error showing the cycle | error showing the cycle | PHP runs out of memory | PHP runs out of memory | compile error showing the cycle |
+| A class needing an interface with no definition | error naming `Signup` and `Mailer` | error naming `Signup` and `Mailer` | a `TypeError`: a `ResolvableArgument` given for a `Mailer` | "not found" naming `Signup` (`Mailer` only in the previous exception) | compile error naming `Signup` and `Mailer` |
+| A `?Mailer` parameter, no mailer available | passes null | error | a `TypeError`: a `ResolvableArgument` given for a `Mailer` | "not found" | passes null |
 | PHPStan's type of `get(Greeter::class)`, no extension | `Greeter` | `mixed` | `mixed` | `Greeter` | `object` [^symfony-phpstan] |
 | Compiled to PHP | no | optional [^php-di-compile] | no | no | yes [^symfony-compile] |
 | Other packages it installs (besides `psr/container`) | 0 | 2 | 1 | 9 | 4 |
-| Lines of PHP in the package | ~480 | ~5,500 | ~2,500 | ~2,800 | ~28,700 |
+| Lines of PHP in the package | ~480 | ~5,500 | ~2,300 | ~2,800 | ~28,700 |
 
 [^league-cache]: Shared once its `ReflectionContainer` is created with `cacheResolutions: true`
     ([league/container: auto wiring](https://container.thephpleague.com/5.x/auto-wiring/)).
@@ -259,9 +262,12 @@ Each was set up the default way:
 [^php-di-compile]: [PHP-DI: performances](https://php-di.org/doc/performances.html).
 [^symfony-compile]: [Symfony: compiling the container](https://symfony.com/doc/current/components/dependency_injection/compilation.html).
 
+<!-- comparison: end -->
+
 The scripts and their full output (every message each container produced) are in
 [`comparison/`](https://github.com/tkotosz/container/tree/main/comparison): run
-`composer install` there, then `php run.php`.
+`composer install` there, then `php run.php`, which writes them and the comparison above. CI
+runs `php run.php --check`, which fails when the comparison above is not what the containers do.
 
 ### When to use another container
 
