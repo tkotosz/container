@@ -80,8 +80,8 @@ For each constructor parameter, the container goes down this list and uses the f
    passes that service.
 2. The parameter has a default value: it uses the default (`string $greeting = 'Hello'`).
 3. The parameter is nullable (`?Mailer $mailer`): it passes null.
-4. The type is a class or interface: it calls `get()` for it anyway, so the error explains what is
-   missing further down the chain.
+4. The type is a class or interface the container can't provide: an error saying what is missing
+   further down the chain.
 5. Anything else (for example `string $dsn` with no default) is an error: give the class a
    definition.
 
@@ -188,6 +188,9 @@ Both exceptions implement PSR-11's interfaces:
   dependency further down. PSR-11 requires that a missing *dependency* is not reported as "not
   found" for the service you asked for, which is why that case is a `CannotBuild` too.
 
+The constructor throws PHP's `InvalidArgumentException` when a definition uses one of the
+container's own ids (`Container`, `ContainerInterface`).
+
 Every message shows the dependency chain that led to the problem:
 
 ```
@@ -264,9 +267,9 @@ The scripts and their full output (every message each container produced) are in
 
 This one does only what is described above. Pick another one when you need:
 
-- **Performance at scale.** This container uses reflection the first time each class is asked
-  for, and `has()` walks the constructor chain. Symfony, and PHP-DI in compiled mode, do this
-  work ahead of time.
+- **Performance at scale.** This container uses reflection, and walks the constructor chain on
+  every `has()` and before creating a service in `get()`. Symfony, and PHP-DI in compiled mode,
+  do this work ahead of time.
 - **A new object on each `get()`, or lazy services.** Here every service is shared and created
   on first use (see [Every service is shared](#every-service-is-shared) for the factory to
   write instead).
