@@ -116,7 +116,8 @@ Things to know:
   definition gives must be an instance of it; otherwise `get()` throws
   (`Cannot build Mailer: its definition gives Clock`).
 - **The container provides itself.** A parameter typed `Container` or PSR-11's
-  `ContainerInterface` gets the container, unless you define those ids yourself.
+  `ContainerInterface` gets the container. Those two ids can't have a definition: the
+  constructor throws an `InvalidArgumentException`.
 
 ## get() and has()
 
