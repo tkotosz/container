@@ -4,7 +4,12 @@ declare(strict_types=1);
 
 namespace Tkotosz\Container;
 
+use Closure;
 use Psr\Container\ContainerInterface;
+use ReflectionClass;
+use ReflectionNamedType;
+use ReflectionParameter;
+use Throwable;
 
 /**
  * A PSR-11 container that autowires classes by their constructor types and creates each service
@@ -89,7 +94,7 @@ final class Container implements ContainerInterface
         if (is_string($definition)) {
             return $this->get($definition);
         }
-        if (!$definition instanceof \Closure) {
+        if (!$definition instanceof Closure) {
             return $definition;
         }
         try {
@@ -97,7 +102,7 @@ final class Container implements ContainerInterface
         } catch (CannotBuild $e) {
             // a dependency the closure asked for failed: its message already shows the chain
             throw $e;
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             throw new CannotBuild(sprintf('Cannot build %s: its definition failed: %s', self::chain($this->building), $e->getMessage()), previous: $e);
         }
     }
@@ -109,7 +114,7 @@ final class Container implements ContainerInterface
                 ? 'an interface needs a definition'
                 : 'no class has that name, and there is no definition of it'));
         }
-        $class = new \ReflectionClass($id);
+        $class = new ReflectionClass($id);
         if (!$class->isInstantiable()) {
             throw new NotFound(sprintf('Nothing for %s: %s', self::chain($this->building), $class->isEnum()
                 ? 'an enum needs a definition'
@@ -136,7 +141,7 @@ final class Container implements ContainerInterface
         }
         try {
             return $class->newInstanceArgs($arguments);
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             throw new CannotBuild(sprintf('Cannot build %s: its constructor failed: %s', self::chain($this->building), $e->getMessage()), previous: $e);
         }
     }
@@ -196,12 +201,12 @@ final class Container implements ContainerInterface
                     && (!self::isType($id) || !self::isType($definition) || is_a($definition, $id, true));
             }
 
-            return $definition instanceof \Closure || !self::isType($id) || $definition instanceof $id;
+            return $definition instanceof Closure || !self::isType($id) || $definition instanceof $id;
         }
-        if (!class_exists($id) || !new \ReflectionClass($id)->isInstantiable()) {
+        if (!class_exists($id) || !new ReflectionClass($id)->isInstantiable()) {
             return false;
         }
-        foreach (new \ReflectionClass($id)->getConstructor()?->getParameters() ?? [] as $parameter) {
+        foreach (new ReflectionClass($id)->getConstructor()?->getParameters() ?? [] as $parameter) {
             $dependency = self::dependency($parameter);
             $given = $dependency !== null && $this->buildable($dependency, $seen, $known, $dependsOnChain);
             if (!$given && !$parameter->isVariadic() && !$parameter->isDefaultValueAvailable() && !$parameter->allowsNull()) {
@@ -219,10 +224,10 @@ final class Container implements ContainerInterface
     }
 
     /** The class or interface of a parameter's type, when the type is a single one (`Users`, `?Users`, `self`, `parent`). */
-    private static function dependency(\ReflectionParameter $parameter): ?string
+    private static function dependency(ReflectionParameter $parameter): ?string
     {
         $type = $parameter->getType();
-        if (!$type instanceof \ReflectionNamedType || $type->isBuiltin()) {
+        if (!$type instanceof ReflectionNamedType || $type->isBuiltin()) {
             return null;
         }
 

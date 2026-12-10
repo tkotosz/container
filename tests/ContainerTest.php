@@ -8,6 +8,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\ContainerInterface;
 use Psr\Container\NotFoundExceptionInterface;
+use RuntimeException;
 use Tkotosz\Container\CannotBuild;
 use Tkotosz\Container\Container;
 use Tkotosz\Container\NotFound;
@@ -20,8 +21,8 @@ use Tkotosz\Container\Tests\Fixtures\Garden;
 use Tkotosz\Container\Tests\Fixtures\Greeter;
 use Tkotosz\Container\Tests\Fixtures\Lookup;
 use Tkotosz\Container\Tests\Fixtures\Mailer;
-use Tkotosz\Container\Tests\Fixtures\Note;
 use Tkotosz\Container\Tests\Fixtures\Message;
+use Tkotosz\Container\Tests\Fixtures\Note;
 use Tkotosz\Container\Tests\Fixtures\OutboxMailer;
 use Tkotosz\Container\Tests\Fixtures\Paper;
 use Tkotosz\Container\Tests\Fixtures\Plugins;
@@ -34,6 +35,7 @@ use Tkotosz\Container\Tests\Fixtures\Signup;
 use Tkotosz\Container\Tests\Fixtures\Status;
 use Tkotosz\Container\Tests\Fixtures\Tree;
 use Tkotosz\Container\Tests\Fixtures\Welcome;
+use UnexpectedValueException;
 
 /** Autowiring, definitions, shared services, has() agreeing with get(), and errors showing the chain. */
 final class ContainerTest extends TestCase
@@ -147,7 +149,7 @@ final class ContainerTest extends TestCase
             self::fail('built');
         } catch (CannotBuild $e) {
             self::assertSame('Cannot build Tkotosz\Container\Tests\Fixtures\Broken: its constructor failed: no connection', $e->getMessage());
-            self::assertInstanceOf(\RuntimeException::class, $e->getPrevious());
+            self::assertInstanceOf(RuntimeException::class, $e->getPrevious());
         }
     }
 
@@ -224,11 +226,11 @@ final class ContainerTest extends TestCase
     public function testAClosureThatFailsIsAnErrorNamingTheChain(): void
     {
         try {
-            new Container([Database::class => static fn (): never => throw new \RuntimeException('no file')])->get(Reports::class);
+            new Container([Database::class => static fn (): never => throw new RuntimeException('no file')])->get(Reports::class);
             self::fail('built');
         } catch (CannotBuild $e) {
             self::assertSame('Cannot build Tkotosz\Container\Tests\Fixtures\Reports → Tkotosz\Container\Tests\Fixtures\Database: its definition failed: no file', $e->getMessage());
-            self::assertInstanceOf(\RuntimeException::class, $e->getPrevious());
+            self::assertInstanceOf(RuntimeException::class, $e->getPrevious());
         }
     }
 
@@ -247,7 +249,7 @@ final class ContainerTest extends TestCase
         $tries = 0;
         $container = new Container([Database::class => static function () use (&$tries): Database {
             if (++$tries === 1) {
-                throw new \RuntimeException('not yet');
+                throw new RuntimeException('not yet');
             }
 
             return new Database('sqlite::memory:');
@@ -391,6 +393,6 @@ final class ContainerTest extends TestCase
 
     private static function string(mixed $value): string
     {
-        return is_string($value) ? $value : throw new \UnexpectedValueException('not a string: ' . get_debug_type($value));
+        return is_string($value) ? $value : throw new UnexpectedValueException('not a string: ' . get_debug_type($value));
     }
 }

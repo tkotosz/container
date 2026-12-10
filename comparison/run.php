@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 // The same questions asked of each container: `php run.php` prints what each one does.
 
+use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\ContainerInterface;
 use Psr\Container\NotFoundExceptionInterface;
 use Tkotosz\Container\Comparison\Containers;
@@ -20,15 +21,15 @@ use Tkotosz\Container\Tests\Fixtures\Signup;
 require __DIR__ . '/vendor/autoload.php';
 
 /** What happened: the answer, or the error thrown (its class, PSR-11 kind and message). */
-function attempt(\Closure $question): string
+function attempt(Closure $question): string
 {
     try {
         return $question();
-    } catch (\Throwable $e) {
-        $kind = $e instanceof NotFoundExceptionInterface ? 'not found' : ($e instanceof \Psr\Container\ContainerExceptionInterface ? 'container error' : 'other error');
+    } catch (Throwable $e) {
+        $kind = $e instanceof NotFoundExceptionInterface ? 'not found' : ($e instanceof ContainerExceptionInterface ? 'container error' : 'other error');
         $message = preg_replace('/\s+/', ' ', $e->getMessage() . ($e->getPrevious() !== null && $e->getPrevious()->getMessage() !== $e->getMessage() ? ' — caused by: ' . $e->getPrevious()->getMessage() : ''));
 
-        return sprintf('%s (%s, %s): %s', $kind, new \ReflectionClass($e)->getShortName(), $e::class, mb_strimwidth((string) $message, 0, 400, '…'));
+        return sprintf('%s (%s, %s): %s', $kind, new ReflectionClass($e)->getShortName(), $e::class, mb_strimwidth((string) $message, 0, 400, '…'));
     }
 }
 
