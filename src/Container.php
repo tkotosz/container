@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tkotosz\Container;
 
 use Closure;
+use InvalidArgumentException;
 use Psr\Container\ContainerInterface;
 use Throwable;
 
@@ -27,17 +28,19 @@ final class Container implements ContainerInterface
     private array $creating = [];
 
     /**
-     * The container provides itself under `Container` and PSR-11's `ContainerInterface`, unless
-     * the definitions use those ids.
+     * The container provides itself under `Container` and PSR-11's `ContainerInterface`: those
+     * two ids can't have a definition.
      *
      * @param array<string, string|object> $definitions by id, usually a class or interface name
+     * @throws InvalidArgumentException a definition uses one of the container's own ids
      */
     public function __construct(private readonly array $definitions = [])
     {
         foreach ([self::class, ContainerInterface::class] as $id) {
-            if (!array_key_exists($id, $definitions)) {
-                $this->services[$id] = $this;
+            if (array_key_exists($id, $definitions)) {
+                throw new InvalidArgumentException(sprintf('%s is the container itself: it can\'t have a definition', $id));
             }
+            $this->services[$id] = $this;
         }
     }
 

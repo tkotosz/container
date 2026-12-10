@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tkotosz\Container\Tests;
 
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\ContainerInterface;
@@ -432,11 +433,16 @@ final class ContainerTest extends TestCase
         self::assertTrue($container->has(ContainerInterface::class));
     }
 
-    public function testADefinitionGoesOverTheContainerAsAnEntry(): void
+    public function testTheContainersOwnIdsCanNotHaveADefinition(): void
     {
-        $other = new Container();
-
-        self::assertSame($other, new Container([ContainerInterface::class => $other])->get(ContainerInterface::class));
+        foreach ([Container::class, ContainerInterface::class] as $id) {
+            try {
+                new Container([$id => new Container()]);
+                self::fail("defined: $id");
+            } catch (InvalidArgumentException $e) {
+                self::assertSame("$id is the container itself: it can't have a definition", $e->getMessage());
+            }
+        }
     }
 
     public function testItsErrorsAreThoseOfPsr11(): void
