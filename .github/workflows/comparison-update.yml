@@ -1,0 +1,54 @@
+name: Comparison update
+
+# Asks the compared containers again at their latest releases. When the README's comparison or
+# the results change, it opens a pull request (or updates the one already open) to review.
+# Needs Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests".
+
+on:
+  schedule:
+    - cron: '30 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: comparison-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Update the README comparison
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: comparison
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          coverage: none
+          tools: composer:v2
+
+      - name: Update the compared containers to their latest releases
+        run: composer update --no-interaction --no-progress
+
+      - name: Ask the questions again (writes RESULTS.md and the README's comparison)
+        run: php run.php
+
+      - name: Describe what changed
+        id: changes
+        run: php changes.php >> "$GITHUB_OUTPUT"
+
+      - name: Open or update the pull request
+        uses: peter-evans/create-pull-request@v8
+        with:
+          branch: comparison-update
+          delete-branch: true
+          commit-message: ${{ steps.changes.outputs.title }}
+          title: ${{ steps.changes.outputs.title }}
+          body: ${{ steps.changes.outputs.body }}

@@ -1,6 +1,6 @@
 # What each container does
 
-PHP 8.5.12, 2026-12-10. Written by `php run.php`.
+PHP 8.5. Written by `php run.php`.
 
 ## tkotosz/container dev-main
 
