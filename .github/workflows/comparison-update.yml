@@ -1,8 +1,17 @@
 name: Comparison update
 
 # Asks the compared containers again at their latest releases. When the README's comparison or
-# the results change, it opens a pull request (or updates the one already open) to review.
-# Needs Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests".
+# the results change, it opens a pull request (or updates the one already open). When only
+# versions and counts changed, the pull request merges itself once CI passes; when a measured
+# answer changed, it is labelled "needs review" (see changes.php).
+#
+# Set up once in the repository's settings:
+# - secret COMPARISON_TOKEN: a fine-grained personal access token for this repository only, with
+#   Contents and Pull requests read and write. Without it the workflow falls back to the built-in
+#   token: CI on its pull requests then waits for "Approve and run", and nothing merges by itself;
+# - General > "Allow auto-merge";
+# - a ruleset on main requiring the CI checks (the four "PHP …" jobs, "Mutation testing",
+#   "README comparison"), with the Repository admin role allowed to bypass it.
 
 on:
   schedule:
@@ -45,10 +54,26 @@ jobs:
         run: php changes.php >> "$GITHUB_OUTPUT"
 
       - name: Open or update the pull request
+        id: pr
         uses: peter-evans/create-pull-request@v8
         with:
+          token: ${{ secrets.COMPARISON_TOKEN || github.token }}
           branch: comparison-update
           delete-branch: true
           commit-message: ${{ steps.changes.outputs.title }}
           title: ${{ steps.changes.outputs.title }}
           body: ${{ steps.changes.outputs.body }}
+          labels: ${{ steps.changes.outputs.routine == 'true' && '' || 'needs review' }}
+
+      - name: Merge it once CI passes (only versions and counts changed)
+        if: steps.pr.outputs.pull-request-number && steps.changes.outputs.routine == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.COMPARISON_TOKEN || github.token }}
+        run: gh pr merge --auto --squash "${{ steps.pr.outputs.pull-request-number }}"
+
+      - name: Keep it for a review (a measured answer changed)
+        if: steps.pr.outputs.pull-request-number && steps.changes.outputs.routine != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.COMPARISON_TOKEN || github.token }}
+        # a run before may have turned auto-merge on, when its changes were routine
+        run: gh pr merge --disable-auto "${{ steps.pr.outputs.pull-request-number }}" || true
