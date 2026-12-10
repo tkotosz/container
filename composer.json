@@ -1,6 +1,6 @@
 {
     "name": "tkotosz/container",
-    "description": "A small PSR-11 container: autowiring by constructor, a few definitions, each entry built once, get() typed for PHPStan, errors naming the chain",
+    "description": "A small PSR-11 dependency injection container for PHP: autowiring, a get() PHPStan understands, errors naming the whole chain",
     "type": "library",
     "keywords": [
         "container",
