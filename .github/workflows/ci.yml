@@ -49,3 +49,24 @@ jobs:
 
       - name: Run PHPStan (level max)
         run: vendor/bin/phpstan analyse --no-progress
+
+  mutation:
+    name: Mutation testing
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          # 8.4: its reflection still reports `self` and `parent` as words, so the code turning
+          # them into classes runs and is mutated too (8.5 resolves them itself)
+          php-version: '8.4'
+          coverage: pcov
+          tools: composer:v2, infection
+
+      - name: Install dependencies
+        run: composer update --no-interaction --no-progress
+
+      - name: Run Infection (at least 95% of covered mutants caught)
+        run: infection --threads=max --no-progress --show-mutations
