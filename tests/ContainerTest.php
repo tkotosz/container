@@ -12,6 +12,7 @@ use RuntimeException;
 use Tkotosz\Container\CannotBuild;
 use Tkotosz\Container\Container;
 use Tkotosz\Container\NotFound;
+use Tkotosz\Container\Tests\Fixtures\Backup;
 use Tkotosz\Container\Tests\Fixtures\Broken;
 use Tkotosz\Container\Tests\Fixtures\Chicken;
 use Tkotosz\Container\Tests\Fixtures\Clock;
@@ -34,6 +35,7 @@ use Tkotosz\Container\Tests\Fixtures\Shape;
 use Tkotosz\Container\Tests\Fixtures\Signup;
 use Tkotosz\Container\Tests\Fixtures\Status;
 use Tkotosz\Container\Tests\Fixtures\Tree;
+use Tkotosz\Container\Tests\Fixtures\Untyped;
 use Tkotosz\Container\Tests\Fixtures\Welcome;
 use UnexpectedValueException;
 
@@ -112,10 +114,13 @@ final class ContainerTest extends TestCase
 
     public function testAParameterGivenNothingIsAnErrorNamingTheChain(): void
     {
+        $container = new Container();
+        $container->get(Greeter::class); // created before: not part of the chain anymore
+
         $this->expectException(CannotBuild::class);
         $this->expectExceptionMessage('Cannot build Tkotosz\Container\Tests\Fixtures\Reports → Tkotosz\Container\Tests\Fixtures\Database: its parameter $dsn (string) has no default value: give the class a definition');
 
-        new Container()->get(Reports::class);
+        $container->get(Reports::class);
     }
 
     public function testAnInterfaceWithNoDefinitionIsNotFound(): void
@@ -244,6 +249,38 @@ final class ContainerTest extends TestCase
         }
     }
 
+    public function testAFactoryAskingForAMissingIdGetsNotFound(): void
+    {
+        // so it can fall back: only the get() that asked for the factory's service sees CannotBuild
+        $container = new Container(['database.dsn' => static function (Container $c): string {
+            try {
+                return self::string($c->get('database.url'));
+            } catch (NotFoundExceptionInterface) {
+                return 'sqlite::memory:';
+            }
+        }]);
+
+        self::assertSame('sqlite::memory:', $container->get('database.dsn'));
+    }
+
+    public function testNothingIsCreatedWhenGetFails(): void
+    {
+        $clocks = 0;
+        $container = new Container([Clock::class => static function () use (&$clocks): Clock {
+            $clocks++;
+
+            return new Clock();
+        }]);
+
+        try {
+            $container->get(Backup::class);
+            self::fail('built');
+        } catch (CannotBuild) {
+        }
+
+        self::assertSame(0, $clocks, 'the Clock comes first, but the Database fails the check');
+    }
+
     public function testAnEntryThatFailedIsTriedAgainNextTime(): void
     {
         $tries = 0;
@@ -299,12 +336,12 @@ final class ContainerTest extends TestCase
         self::assertLessThan(1.0, (hrtime(true) - $start) / 1e9, 'seconds');
     }
 
-    public function testACheckMadeWhileAServiceIsBeingCreatedStartsFromItsOwnChain(): void
+    public function testACheckMadeWhileAServiceIsBeingCreatedKnowsWhatIsBeingCreated(): void
     {
-        // Asked from the factory, a Seed is available: the Tree it needs has a factory. While that
-        // factory runs, the Tree is being created, so a Seed would need itself: the Garden gets null.
+        // While the Tree's factory runs, the Tree is being created: a Seed would need it, so
+        // has() says no (as get() would fail), and the Garden gets null.
         $container = new Container([Tree::class => static function (Container $c): Tree {
-            self::assertTrue($c->has(Seed::class));
+            self::assertFalse($c->has(Seed::class));
             $c->get(Garden::class);
 
             return new Tree();
@@ -348,24 +385,41 @@ final class ContainerTest extends TestCase
 
     public function testHasFollowsADefinitionToWhatItGives(): void
     {
+        $f = 'Tkotosz\\Container\\Tests\\Fixtures\\';
         $definitions = [
-            'missing' => [Mailer::class => 'Nope'],
-            'another class' => [Mailer::class => Clock::class],
-            'an object of another class' => [Mailer::class => new Clock()],
-            'itself' => [Clock::class => Clock::class],
+            'missing' => [[Mailer::class => 'Nope'], "Nothing for {$f}Mailer → Nope: no class has that name, and there is no definition of it"],
+            'another class' => [[Mailer::class => Clock::class], "Cannot build {$f}Mailer: its definition gives {$f}Clock"],
+            'an object of another class' => [[Mailer::class => new Clock()], "Cannot build {$f}Mailer: its definition gives {$f}Clock"],
+            'itself' => [[Clock::class => Clock::class], "Cannot build {$f}Clock → {$f}Clock: it needs itself"],
         ];
-        foreach ($definitions as $case => $definition) {
+        foreach ($definitions as $case => [$definition, $message]) {
             $container = new Container($definition);
             $id = array_key_first($definition);
             self::assertFalse($container->has($id), $case);
             try {
                 $container->get($id);
                 self::fail("built: $case");
-            } catch (CannotBuild) {
+            } catch (CannotBuild $e) {
                 // the id is defined, so the error is CannotBuild, not NotFound
+                self::assertSame($message, $e->getMessage(), $case);
             }
         }
         self::assertTrue(new Container(['mailer' => OutboxMailer::class, Mailer::class => 'mailer'])->has(Mailer::class), 'a name that is not a class, on the way');
+    }
+
+    public function testAParameterWithNoTypeTakesNull(): void
+    {
+        self::assertNull(new Container()->get(Untyped::class)->value);
+    }
+
+    public function testAFactoryAskingForWhatCanNotBeBuiltPassesTheErrorOn(): void
+    {
+        try {
+            new Container(['reports' => static fn (Container $c): Reports => $c->get(Reports::class)])->get('reports');
+            self::fail('built');
+        } catch (CannotBuild $e) {
+            self::assertSame('Cannot build reports → Tkotosz\Container\Tests\Fixtures\Reports → Tkotosz\Container\Tests\Fixtures\Database: its parameter $dsn (string) has no default value: give the class a definition', $e->getMessage());
+        }
     }
 
     public function testTheContainerIsAnEntryItself(): void
