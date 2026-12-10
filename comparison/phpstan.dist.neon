@@ -3,3 +3,4 @@ parameters:
     paths:
         - src
         - run.php
+        - changes.php

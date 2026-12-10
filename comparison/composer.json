@@ -1,21 +1,27 @@
 {
     "name": "tkotosz/container-comparison",
-    "description": "The scripts behind the README's comparison: the same classes asked of each container",
+    "description": "The scripts behind the README's comparison: the same classes asked of each container, at their latest releases",
     "type": "project",
     "license": "MIT",
     "repositories": [
         {
             "type": "path",
-            "url": ".."
+            "url": "..",
+            "options": {
+                "reference": "none",
+                "versions": {
+                    "tkotosz/container": "dev-main"
+                }
+            }
         }
     ],
     "require": {
         "php": ">=8.4",
-        "illuminate/container": "^13.46",
-        "league/container": "^5.2",
-        "php-di/php-di": "^7.1",
-        "phpstan/phpstan": "^2.4",
-        "symfony/dependency-injection": "^8.2",
+        "illuminate/container": "*",
+        "league/container": "*",
+        "php-di/php-di": "*",
+        "phpstan/phpstan": "*",
+        "symfony/dependency-injection": "*",
         "tkotosz/container": "@dev"
     },
     "autoload": {

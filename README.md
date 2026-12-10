@@ -268,6 +268,8 @@ The scripts and their full output (every message each container produced) are in
 [`comparison/`](https://github.com/tkotosz/container/tree/main/comparison): run
 `composer install` there, then `php run.php`, which writes them and the comparison above. CI
 runs `php run.php --check`, which fails when the comparison above is not what the containers do.
+Every day, a workflow asks the containers again at their latest releases and opens a pull request
+when the answers change.
 
 ### When to use another container
 

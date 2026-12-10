@@ -24,11 +24,12 @@ final readonly class Packages
     public static function read(string $dir): self
     {
         $versions = $requires = $autoloaded = [];
-        foreach (self::packages("$dir/composer.lock") as $name => $package) {
-            $versions[$name] = ltrim(is_string($package['version'] ?? null) ? $package['version'] : '', 'v');
+        $lock = (string) file_get_contents("$dir/composer.lock");
+        $versions = self::lockedVersions($lock);
+        foreach (self::packages($lock) as $name => $package) {
             $requires[$name] = array_map(strval(...), array_keys(is_array($package['require'] ?? null) ? $package['require'] : []));
         }
-        foreach (self::packages("$dir/vendor/composer/installed.json") as $name => $package) {
+        foreach (self::packages((string) file_get_contents("$dir/vendor/composer/installed.json")) as $name => $package) {
             $root = "$dir/vendor/composer/" . (is_string($package['install-path'] ?? null) ? $package['install-path'] : '');
             $autoload = is_array($package['autoload'] ?? null) ? $package['autoload'] : [];
             unset($autoload['exclude-from-classmap']);
@@ -81,10 +82,19 @@ final readonly class Packages
         return array_sum(array_map(static fn (string $file): int => count(file($file) ?: []), array_keys($files)));
     }
 
-    /** @return array<string, array<mixed>> the packages listed in a Composer JSON file, by name */
-    private static function packages(string $file): array
+    /** @return array<string, string> the versions in a composer.lock, by package */
+    public static function lockedVersions(string $lock): array
     {
-        $data = json_decode((string) file_get_contents($file), true, flags: JSON_THROW_ON_ERROR);
+        return array_map(
+            static fn (array $package): string => ltrim(is_string($package['version'] ?? null) ? $package['version'] : '', 'v'),
+            self::packages($lock),
+        );
+    }
+
+    /** @return array<string, array<mixed>> the packages listed in Composer's JSON (a lock file or installed.json), by name */
+    private static function packages(string $json): array
+    {
+        $data = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
         $byName = [];
         foreach (is_array($data) && is_array($data['packages'] ?? null) ? $data['packages'] : [] as $package) {
             if (is_array($package) && is_string($package['name'] ?? null)) {

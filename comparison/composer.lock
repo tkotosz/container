@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "dab007fbff721a4a67930c30caf6f64c",
+    "content-hash": "5d9de87dcc2b23d6e087c950489e761f",
     "packages": [
         {
             "name": "illuminate/collections",
@@ -1489,12 +1489,11 @@
             "version": "dev-main",
             "dist": {
                 "type": "path",
-                "url": "..",
-                "reference": "8aba692e96c9ffb9ff674f6e7be4f26f50c3b741"
+                "url": ".."
             },
             "require": {
                 "php": ">=8.4",
-                "psr/container": "^2.0"
+                "psr/container": "^1.1 || ^2.0"
             },
             "provide": {
                 "psr/container-implementation": "1.1|2.0"
