@@ -11,7 +11,7 @@ A small [PSR-11](https://www.php-fig.org/psr/psr-11/) dependency injection conta
 - **Typed for PHPStan.** `get(Mailer::class)` is a `Mailer`, with no extension.
 - **Clear errors.** A failure shows the whole dependency chain, down to the parameter.
 
-About 270 lines of code. Its only dependency is `psr/container`.
+About 480 lines of code, comments included. Its only dependency is `psr/container`.
 
 ```sh
 composer require tkotosz/container
@@ -120,8 +120,10 @@ Things to know:
 
 ## get() and has()
 
-- `get($id)` creates the service on the first call and returns the same one afterwards. If
-  creating it throws, nothing is stored, so the next call tries again.
+- `get($id)` creates the service on the first call and returns the same one afterwards. It
+  checks first and creates afterwards: when the service can't be created, it throws before
+  creating anything. If a constructor or a factory throws, nothing is stored, so the next call
+  tries again.
 - `has($id)` tells whether `get($id)` would succeed, without creating anything. It follows
   aliases, checks that definitions match the id's type, and checks constructors all the way down
   the dependency chain:
@@ -129,6 +131,10 @@ Things to know:
   - when `has()` returns true, `get()` succeeds unless a constructor or a factory closure throws.
     The container can't know what a closure returns before calling it, so a factory always counts
     as available.
+- Inside a factory, both see what is being created: a service that would need the one the
+  factory is creating is not available. A factory asking for an id with nothing behind it gets
+  `NotFound`, so it can fall back to a default; only the outer `get()` turns it into a
+  `CannotBuild`.
 
 ## Every service is shared
 
@@ -237,7 +243,7 @@ Each was set up the default way:
 | PHPStan's type of `get(Greeter::class)`, no extension | `Greeter` | `mixed` | `mixed` | `Greeter` | `object` [^symfony-phpstan] |
 | Compiled to PHP | no | optional [^php-di-compile] | no | no | yes [^symfony-compile] |
 | Other packages it installs (besides `psr/container`) | 0 | 2 | 1 | 9 | 4 |
-| Lines of PHP in the package | ~270 | ~5,500 | ~2,500 | ~2,800 | ~28,700 |
+| Lines of PHP in the package | ~480 | ~5,500 | ~2,500 | ~2,800 | ~28,700 |
 
 [^league-cache]: Shared once its `ReflectionContainer` is created with `cacheResolutions: true`
     ([league/container: auto wiring](https://container.thephpleague.com/5.x/auto-wiring/)).
