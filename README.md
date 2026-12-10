@@ -1,5 +1,9 @@
 # tkotosz/container
 
+[![License](https://poser.pugx.org/tkotosz/container/license)](https://packagist.org/packages/tkotosz/container)
+[![Latest Stable Version](https://poser.pugx.org/tkotosz/container/version)](https://packagist.org/packages/tkotosz/container)
+[![CI](https://github.com/tkotosz/container/actions/workflows/ci.yml/badge.svg)](https://github.com/tkotosz/container/actions/workflows/ci.yml)
+
 A small [PSR-11](https://www.php-fig.org/psr/psr-11/) dependency injection container.
 
 - **Autowiring.** It creates objects by reading their constructors, so most classes need no
