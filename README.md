@@ -15,7 +15,7 @@ A small [PSR-11](https://www.php-fig.org/psr/psr-11/) dependency injection conta
 - **Typed for PHPStan.** `get(Mailer::class)` is a `Mailer`, with no extension.
 - **Clear errors.** A failure shows the whole dependency chain, down to the parameter.
 
-About 480 lines of code, comments included. Its only dependency is `psr/container`.
+Its only dependency is `psr/container`.
 
 ```sh
 composer require tkotosz/container
