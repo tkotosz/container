@@ -40,6 +40,9 @@ use Tkotosz\Container\Tests\Fixtures\Untyped;
 use Tkotosz\Container\Tests\Fixtures\Welcome;
 use UnexpectedValueException;
 
+use function Safe\class_implements;
+use function Safe\hrtime;
+
 /** Autowiring, definitions, shared services, has() agreeing with get(), and errors showing the chain. */
 final class ContainerTest extends TestCase
 {
@@ -47,7 +50,7 @@ final class ContainerTest extends TestCase
     {
         $greeter = new Container()->get(Greeter::class);
 
-        self::assertInstanceOf(Clock::class, $greeter->clock);
+        self::assertEquals(new Clock(), $greeter->clock);
         self::assertSame('Hello', $greeter->greeting);
     }
 
@@ -126,7 +129,7 @@ final class ContainerTest extends TestCase
         $container->get(Greeter::class); // created before: not part of the chain anymore
 
         $this->expectException(CannotBuild::class);
-        $this->expectExceptionMessage(
+        $this->expectExceptionMessageIsOrContains(
             'Cannot build Tkotosz\Container\Tests\Fixtures\Reports → Tkotosz\Container\Tests\Fixtures\Database: '
             . 'its parameter $dsn (string) has no default value: give the class a definition',
         );
@@ -137,7 +140,7 @@ final class ContainerTest extends TestCase
     public function testAnInterfaceWithNoDefinitionIsNotFound(): void
     {
         $this->expectException(NotFound::class);
-        $this->expectExceptionMessage(
+        $this->expectExceptionMessageIsOrContains(
             'Nothing for Tkotosz\Container\Tests\Fixtures\Mailer: an interface needs a definition',
         );
 
@@ -147,7 +150,7 @@ final class ContainerTest extends TestCase
     public function testAnInterfaceAClassNeedsWithNoDefinitionIsAnErrorNamingTheChain(): void
     {
         $this->expectException(CannotBuild::class);
-        $this->expectExceptionMessage(
+        $this->expectExceptionMessageIsOrContains(
             'Nothing for Tkotosz\Container\Tests\Fixtures\Signup → Tkotosz\Container\Tests\Fixtures\Mailer: '
             . 'an interface needs a definition',
         );
@@ -158,7 +161,7 @@ final class ContainerTest extends TestCase
     public function testACycleIsAnErrorNamingIt(): void
     {
         $this->expectException(CannotBuild::class);
-        $this->expectExceptionMessage(
+        $this->expectExceptionMessageIsOrContains(
             'Cannot build Tkotosz\Container\Tests\Fixtures\Chicken → Tkotosz\Container\Tests\Fixtures\Egg'
             . ' → Tkotosz\Container\Tests\Fixtures\Chicken: it needs itself',
         );
@@ -183,7 +186,7 @@ final class ContainerTest extends TestCase
     public function testADefinitionGivingAnotherClassIsAnError(): void
     {
         $this->expectException(CannotBuild::class);
-        $this->expectExceptionMessage(
+        $this->expectExceptionMessageIsOrContains(
             'Cannot build Tkotosz\Container\Tests\Fixtures\Mailer: '
             . 'its definition gives Tkotosz\Container\Tests\Fixtures\Clock',
         );
@@ -243,7 +246,9 @@ final class ContainerTest extends TestCase
     public function testANameWithNothingIsNotFound(): void
     {
         $this->expectException(NotFound::class);
-        $this->expectExceptionMessage('Nothing for nothing: no class has that name, and there is no definition of it');
+        $this->expectExceptionMessageIsOrContains(
+            'Nothing for nothing: no class has that name, and there is no definition of it',
+        );
 
         new Container()->get('nothing');
     }
@@ -251,7 +256,7 @@ final class ContainerTest extends TestCase
     public function testAnAbstractClassIsNotFound(): void
     {
         $this->expectException(NotFound::class);
-        $this->expectExceptionMessage(
+        $this->expectExceptionMessageIsOrContains(
             'Nothing for Tkotosz\Container\Tests\Fixtures\Shape: '
             . 'an abstract class, or one with no public constructor, needs a definition',
         );
@@ -262,7 +267,7 @@ final class ContainerTest extends TestCase
     public function testAnEnumIsNotFound(): void
     {
         $this->expectException(NotFound::class);
-        $this->expectExceptionMessage(
+        $this->expectExceptionMessageIsOrContains(
             'Nothing for Tkotosz\Container\Tests\Fixtures\Status: an enum needs a definition',
         );
 
@@ -518,8 +523,8 @@ final class ContainerTest extends TestCase
 
     public function testItsErrorsAreThoseOfPsr11(): void
     {
-        self::assertInstanceOf(NotFoundExceptionInterface::class, new NotFound());
-        self::assertInstanceOf(ContainerExceptionInterface::class, new CannotBuild());
+        self::assertContains(NotFoundExceptionInterface::class, class_implements(NotFound::class));
+        self::assertContains(ContainerExceptionInterface::class, class_implements(CannotBuild::class));
     }
 
     private static function string(mixed $value): string

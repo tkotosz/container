@@ -9,5 +9,6 @@ final class Reply extends Message
 {
     public function __construct(public readonly parent $original)
     {
+        parent::__construct();
     }
 }
