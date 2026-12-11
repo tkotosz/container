@@ -292,6 +292,15 @@ This one does only what is described above. Pick another one when you need:
   compiles. Here they show up on the first `get()`, so write a test that calls `get()` for each
   top-level service.
 
+## Development
+
+```sh
+composer install
+vendor/bin/phpunit                 # the tests, and the README's examples
+vendor/bin/phpstan analyse         # level max
+vendor/bin/phpcs                   # code style (PSR-12); vendor/bin/phpcbf fixes it
+```
+
 ## License
 
 MIT
