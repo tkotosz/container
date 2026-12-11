@@ -1500,7 +1500,13 @@
             },
             "require-dev": {
                 "phpstan/phpstan": "^2.4",
-                "phpunit/phpunit": "^13.5"
+                "phpstan/phpstan-deprecation-rules": "^2.0",
+                "phpstan/phpstan-phpunit": "^2.1",
+                "phpstan/phpstan-strict-rules": "^2.1",
+                "phpunit/phpunit": "^13.5",
+                "squizlabs/php_codesniffer": "^4.0",
+                "thecodingmachine/phpstan-safe-rule": "^1.5",
+                "thecodingmachine/safe": "^3.5"
             },
             "type": "library",
             "autoload": {
@@ -1516,7 +1522,7 @@
             "license": [
                 "MIT"
             ],
-            "description": "A small PSR-11 container: autowiring by constructor, a few definitions, each entry built once, get() typed for PHPStan, errors naming the chain",
+            "description": "A small PSR-11 dependency injection container for PHP: autowiring, a get() PHPStan understands, errors naming the whole chain",
             "keywords": [
                 "autowiring",
                 "container",
