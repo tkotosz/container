@@ -44,17 +44,22 @@ $measured = static fn (string $readme): array => array_values(preg_grep(
     PREG_GREP_INVERT,
 ) ?: []);
 $routine = $onlyWritten
-    && $measured((string) shell_exec('git show HEAD:README.md')) === $measured((string) file_get_contents(dirname(__DIR__) . '/README.md'));
+    && $measured((string) shell_exec('git show HEAD:README.md'))
+        === $measured((string) file_get_contents(dirname(__DIR__) . '/README.md'));
 
 $title = $compared === [] ? 'comparison: run again' : 'comparison: ' . implode(', ', $compared);
 $body = implode("\n", [
     '`composer update` and `php run.php` in `comparison/` changed what the README\'s comparison says.',
     '',
-    $lines === [] ? 'No version changed: the answers did (a new PHP version, for example).' : "Versions:\n\n" . implode("\n", $lines),
+    $lines === []
+        ? 'No version changed: the answers did (a new PHP version, for example).'
+        : "Versions:\n\n" . implode("\n", $lines),
     '',
     $routine
         ? 'Only versions and counts changed: this pull request merges itself once CI passes.'
         : 'A measured answer changed: review the table, and the text around it in the README.',
 ]);
 
-echo "title=$title\n", 'routine=' . ($routine ? 'true' : 'false') . "\n", "body<<COMPARISON_BODY\n$body\nCOMPARISON_BODY\n";
+echo "title=$title\n",
+    'routine=' . ($routine ? 'true' : 'false') . "\n",
+    "body<<COMPARISON_BODY\n$body\nCOMPARISON_BODY\n";

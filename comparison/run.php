@@ -47,7 +47,10 @@ $written = Readme::replaceSection($readme, Readme::section($answers, $types, $pa
 
 if (in_array('--check', $argv ?? [], true)) {
     if ($written !== $readme) {
-        fwrite(STDERR, "README.md's comparison is not what the containers do now. Run `php run.php` and review the diff.\n");
+        fwrite(
+            STDERR,
+            "README.md's comparison is not what the containers do now. Run `php run.php` and review the diff.\n",
+        );
         exit(1);
     }
     echo "README.md's comparison is what the containers do now.\n";
@@ -55,7 +58,8 @@ if (in_array('--check', $argv ?? [], true)) {
 }
 file_put_contents($readmeFile, $written);
 
-$results = "# What each container does\n\nPHP " . PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION . ". Written by `php run.php`.\n\n";
+$results = "# What each container does\n\nPHP " . PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION
+    . ". Written by `php run.php`.\n\n";
 foreach ($answers as $package => $byQuestion) {
     $results .= "## $package " . $packages->version($package) . "\n\n";
     foreach ($byQuestion as $question => $answer) {

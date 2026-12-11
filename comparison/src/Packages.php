@@ -27,10 +27,15 @@ final readonly class Packages
         $lock = (string) file_get_contents("$dir/composer.lock");
         $versions = self::lockedVersions($lock);
         foreach (self::packages($lock) as $name => $package) {
-            $requires[$name] = array_map(strval(...), array_keys(is_array($package['require'] ?? null) ? $package['require'] : []));
+            $requires[$name] = array_map(
+                strval(...),
+                array_keys(is_array($package['require'] ?? null) ? $package['require'] : []),
+            );
         }
-        foreach (self::packages((string) file_get_contents("$dir/vendor/composer/installed.json")) as $name => $package) {
-            $root = "$dir/vendor/composer/" . (is_string($package['install-path'] ?? null) ? $package['install-path'] : '');
+        $installed = (string) file_get_contents("$dir/vendor/composer/installed.json");
+        foreach (self::packages($installed) as $name => $package) {
+            $root = "$dir/vendor/composer/"
+                . (is_string($package['install-path'] ?? null) ? $package['install-path'] : '');
             $autoload = is_array($package['autoload'] ?? null) ? $package['autoload'] : [];
             unset($autoload['exclude-from-classmap']);
             $autoloaded[$name] = [];
@@ -71,9 +76,15 @@ final readonly class Packages
     {
         $files = [];
         foreach ($this->autoloaded[$name] ?? [] as $path) {
-            $found = is_dir($path) ? new RecursiveIteratorIterator(new RecursiveDirectoryIterator($path)) : [new SplFileInfo($path)];
+            $found = is_dir($path)
+                ? new RecursiveIteratorIterator(new RecursiveDirectoryIterator($path))
+                : [new SplFileInfo($path)];
             foreach ($found as $file) {
-                if ($file instanceof SplFileInfo && $file->getExtension() === 'php' && preg_match('~/tests?/~i', $file->getPathname()) !== 1) {
+                if (
+                    $file instanceof SplFileInfo
+                    && $file->getExtension() === 'php'
+                    && preg_match('~/tests?/~i', $file->getPathname()) !== 1
+                ) {
                     $files[(string) $file->getRealPath()] = true;
                 }
             }
@@ -86,12 +97,18 @@ final readonly class Packages
     public static function lockedVersions(string $lock): array
     {
         return array_map(
-            static fn (array $package): string => ltrim(is_string($package['version'] ?? null) ? $package['version'] : '', 'v'),
+            static fn (array $package): string => ltrim(
+                is_string($package['version'] ?? null) ? $package['version'] : '',
+                'v',
+            ),
             self::packages($lock),
         );
     }
 
-    /** @return array<string, array<mixed>> the packages listed in Composer's JSON (a lock file or installed.json), by name */
+    /**
+     * @return array<string, array<mixed>> the packages listed in Composer's JSON (a lock file or installed.json),
+     *     by name
+     */
     private static function packages(string $json): array
     {
         $data = json_decode($json, true, flags: JSON_THROW_ON_ERROR);

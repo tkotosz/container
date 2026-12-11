@@ -64,7 +64,11 @@ final class ContainerTest extends TestCase
         $container = new Container([Mailer::class => OutboxMailer::class]);
 
         self::assertInstanceOf(OutboxMailer::class, $container->get(Signup::class)->mailer);
-        self::assertSame($container->get(OutboxMailer::class), $container->get(Mailer::class), 'one entry, under both names');
+        self::assertSame(
+            $container->get(OutboxMailer::class),
+            $container->get(Mailer::class),
+            'one entry, under both names',
+        );
     }
 
     public function testAClosureIsCalledOnceWithTheContainer(): void
@@ -97,7 +101,10 @@ final class ContainerTest extends TestCase
         $container = new Container();
 
         self::assertNull($container->get(Quiet::class)->mailer, 'null, for no mailer');
-        self::assertNotNull(new Container([Mailer::class => OutboxMailer::class])->get(Quiet::class)->mailer, 'the mailer, once there is one');
+        self::assertNotNull(
+            new Container([Mailer::class => OutboxMailer::class])->get(Quiet::class)->mailer,
+            'the mailer, once there is one',
+        );
     }
 
     public function testHasTellsWhatItCanBuild(): void
@@ -119,7 +126,10 @@ final class ContainerTest extends TestCase
         $container->get(Greeter::class); // created before: not part of the chain anymore
 
         $this->expectException(CannotBuild::class);
-        $this->expectExceptionMessage('Cannot build Tkotosz\Container\Tests\Fixtures\Reports → Tkotosz\Container\Tests\Fixtures\Database: its parameter $dsn (string) has no default value: give the class a definition');
+        $this->expectExceptionMessage(
+            'Cannot build Tkotosz\Container\Tests\Fixtures\Reports → Tkotosz\Container\Tests\Fixtures\Database: '
+            . 'its parameter $dsn (string) has no default value: give the class a definition',
+        );
 
         $container->get(Reports::class);
     }
@@ -127,7 +137,9 @@ final class ContainerTest extends TestCase
     public function testAnInterfaceWithNoDefinitionIsNotFound(): void
     {
         $this->expectException(NotFound::class);
-        $this->expectExceptionMessage('Nothing for Tkotosz\Container\Tests\Fixtures\Mailer: an interface needs a definition');
+        $this->expectExceptionMessage(
+            'Nothing for Tkotosz\Container\Tests\Fixtures\Mailer: an interface needs a definition',
+        );
 
         new Container()->get(Mailer::class);
     }
@@ -135,7 +147,10 @@ final class ContainerTest extends TestCase
     public function testAnInterfaceAClassNeedsWithNoDefinitionIsAnErrorNamingTheChain(): void
     {
         $this->expectException(CannotBuild::class);
-        $this->expectExceptionMessage('Nothing for Tkotosz\Container\Tests\Fixtures\Signup → Tkotosz\Container\Tests\Fixtures\Mailer: an interface needs a definition');
+        $this->expectExceptionMessage(
+            'Nothing for Tkotosz\Container\Tests\Fixtures\Signup → Tkotosz\Container\Tests\Fixtures\Mailer: '
+            . 'an interface needs a definition',
+        );
 
         new Container()->get(Signup::class);
     }
@@ -143,7 +158,10 @@ final class ContainerTest extends TestCase
     public function testACycleIsAnErrorNamingIt(): void
     {
         $this->expectException(CannotBuild::class);
-        $this->expectExceptionMessage('Cannot build Tkotosz\Container\Tests\Fixtures\Chicken → Tkotosz\Container\Tests\Fixtures\Egg → Tkotosz\Container\Tests\Fixtures\Chicken: it needs itself');
+        $this->expectExceptionMessage(
+            'Cannot build Tkotosz\Container\Tests\Fixtures\Chicken → Tkotosz\Container\Tests\Fixtures\Egg'
+            . ' → Tkotosz\Container\Tests\Fixtures\Chicken: it needs itself',
+        );
 
         new Container()->get(Chicken::class);
     }
@@ -154,7 +172,10 @@ final class ContainerTest extends TestCase
             new Container()->get(Broken::class);
             self::fail('built');
         } catch (CannotBuild $e) {
-            self::assertSame('Cannot build Tkotosz\Container\Tests\Fixtures\Broken: its constructor failed: no connection', $e->getMessage());
+            self::assertSame(
+                'Cannot build Tkotosz\Container\Tests\Fixtures\Broken: its constructor failed: no connection',
+                $e->getMessage(),
+            );
             self::assertInstanceOf(RuntimeException::class, $e->getPrevious());
         }
     }
@@ -162,7 +183,10 @@ final class ContainerTest extends TestCase
     public function testADefinitionGivingAnotherClassIsAnError(): void
     {
         $this->expectException(CannotBuild::class);
-        $this->expectExceptionMessage('Cannot build Tkotosz\Container\Tests\Fixtures\Mailer: its definition gives Tkotosz\Container\Tests\Fixtures\Clock');
+        $this->expectExceptionMessage(
+            'Cannot build Tkotosz\Container\Tests\Fixtures\Mailer: '
+            . 'its definition gives Tkotosz\Container\Tests\Fixtures\Clock',
+        );
 
         new Container([Mailer::class => static fn (): Clock => new Clock()])->get(Mailer::class);
     }
@@ -171,7 +195,9 @@ final class ContainerTest extends TestCase
     {
         $container = new Container([
             'database.dsn' => static fn (): string => 'sqlite::memory:',
-            Database::class => static fn (Container $c): Database => new Database(self::string($c->get('database.dsn'))),
+            Database::class => static fn (Container $c): Database => new Database(
+                self::string($c->get('database.dsn')),
+            ),
         ]);
 
         self::assertTrue($container->has('database.dsn'));
@@ -190,7 +216,16 @@ final class ContainerTest extends TestCase
     {
         $container = new Container([Mailer::class => OutboxMailer::class]);
 
-        foreach ([Greeter::class, Mailer::class, Signup::class, Quiet::class, Plugins::class, Tree::class, Seed::class] as $id) {
+        $buildable = [
+            Greeter::class,
+            Mailer::class,
+            Signup::class,
+            Quiet::class,
+            Plugins::class,
+            Tree::class,
+            Seed::class,
+        ];
+        foreach ($buildable as $id) {
             self::assertTrue($container->has($id), $id);
             self::assertSame($container->get($id), $container->get($id), $id);
         }
@@ -216,7 +251,10 @@ final class ContainerTest extends TestCase
     public function testAnAbstractClassIsNotFound(): void
     {
         $this->expectException(NotFound::class);
-        $this->expectExceptionMessage('Nothing for Tkotosz\Container\Tests\Fixtures\Shape: an abstract class, or one with no public constructor, needs a definition');
+        $this->expectExceptionMessage(
+            'Nothing for Tkotosz\Container\Tests\Fixtures\Shape: '
+            . 'an abstract class, or one with no public constructor, needs a definition',
+        );
 
         new Container()->get(Shape::class);
     }
@@ -224,7 +262,9 @@ final class ContainerTest extends TestCase
     public function testAnEnumIsNotFound(): void
     {
         $this->expectException(NotFound::class);
-        $this->expectExceptionMessage('Nothing for Tkotosz\Container\Tests\Fixtures\Status: an enum needs a definition');
+        $this->expectExceptionMessage(
+            'Nothing for Tkotosz\Container\Tests\Fixtures\Status: an enum needs a definition',
+        );
 
         new Container()->get(Status::class);
     }
@@ -232,10 +272,16 @@ final class ContainerTest extends TestCase
     public function testAClosureThatFailsIsAnErrorNamingTheChain(): void
     {
         try {
-            new Container([Database::class => static fn (): never => throw new RuntimeException('no file')])->get(Reports::class);
+            new Container([
+                Database::class => static fn (): never => throw new RuntimeException('no file'),
+            ])->get(Reports::class);
             self::fail('built');
         } catch (CannotBuild $e) {
-            self::assertSame('Cannot build Tkotosz\Container\Tests\Fixtures\Reports → Tkotosz\Container\Tests\Fixtures\Database: its definition failed: no file', $e->getMessage());
+            self::assertSame(
+                'Cannot build Tkotosz\Container\Tests\Fixtures\Reports → Tkotosz\Container\Tests\Fixtures\Database: '
+                . 'its definition failed: no file',
+                $e->getMessage(),
+            );
             self::assertInstanceOf(RuntimeException::class, $e->getPrevious());
         }
     }
@@ -243,10 +289,18 @@ final class ContainerTest extends TestCase
     public function testAClosureAskingForWhatIsMissingIsAnErrorNamingTheChain(): void
     {
         try {
-            new Container([Database::class => static fn (Container $c): Database => new Database(self::string($c->get('database.dsn')))])->get(Database::class);
+            new Container([
+                Database::class => static fn (Container $c): Database => new Database(
+                    self::string($c->get('database.dsn')),
+                ),
+            ])->get(Database::class);
             self::fail('built');
         } catch (CannotBuild $e) {
-            self::assertSame('Nothing for Tkotosz\Container\Tests\Fixtures\Database → database.dsn: no class has that name, and there is no definition of it', $e->getMessage());
+            self::assertSame(
+                'Nothing for Tkotosz\Container\Tests\Fixtures\Database → database.dsn: '
+                . 'no class has that name, and there is no definition of it',
+                $e->getMessage(),
+            );
         }
     }
 
@@ -388,9 +442,18 @@ final class ContainerTest extends TestCase
     {
         $f = 'Tkotosz\\Container\\Tests\\Fixtures\\';
         $definitions = [
-            'missing' => [[Mailer::class => 'Nope'], "Nothing for {$f}Mailer → Nope: no class has that name, and there is no definition of it"],
-            'another class' => [[Mailer::class => Clock::class], "Cannot build {$f}Mailer: its definition gives {$f}Clock"],
-            'an object of another class' => [[Mailer::class => new Clock()], "Cannot build {$f}Mailer: its definition gives {$f}Clock"],
+            'missing' => [
+                [Mailer::class => 'Nope'],
+                "Nothing for {$f}Mailer → Nope: no class has that name, and there is no definition of it",
+            ],
+            'another class' => [
+                [Mailer::class => Clock::class],
+                "Cannot build {$f}Mailer: its definition gives {$f}Clock",
+            ],
+            'an object of another class' => [
+                [Mailer::class => new Clock()],
+                "Cannot build {$f}Mailer: its definition gives {$f}Clock",
+            ],
             'itself' => [[Clock::class => Clock::class], "Cannot build {$f}Clock → {$f}Clock: it needs itself"],
         ];
         foreach ($definitions as $case => [$definition, $message]) {
@@ -405,7 +468,10 @@ final class ContainerTest extends TestCase
                 self::assertSame($message, $e->getMessage(), $case);
             }
         }
-        self::assertTrue(new Container(['mailer' => OutboxMailer::class, Mailer::class => 'mailer'])->has(Mailer::class), 'a name that is not a class, on the way');
+        self::assertTrue(
+            new Container(['mailer' => OutboxMailer::class, Mailer::class => 'mailer'])->has(Mailer::class),
+            'a name that is not a class, on the way',
+        );
     }
 
     public function testAParameterWithNoTypeTakesNull(): void
@@ -419,7 +485,12 @@ final class ContainerTest extends TestCase
             new Container(['reports' => static fn (Container $c): Reports => $c->get(Reports::class)])->get('reports');
             self::fail('built');
         } catch (CannotBuild $e) {
-            self::assertSame('Cannot build reports → Tkotosz\Container\Tests\Fixtures\Reports → Tkotosz\Container\Tests\Fixtures\Database: its parameter $dsn (string) has no default value: give the class a definition', $e->getMessage());
+            self::assertSame(
+                'Cannot build reports → Tkotosz\Container\Tests\Fixtures\Reports'
+                . ' → Tkotosz\Container\Tests\Fixtures\Database: '
+                . 'its parameter $dsn (string) has no default value: give the class a definition',
+                $e->getMessage(),
+            );
         }
     }
 
@@ -453,6 +524,8 @@ final class ContainerTest extends TestCase
 
     private static function string(mixed $value): string
     {
-        return is_string($value) ? $value : throw new UnexpectedValueException('not a string: ' . get_debug_type($value));
+        return is_string($value)
+            ? $value
+            : throw new UnexpectedValueException('not a string: ' . get_debug_type($value));
     }
 }

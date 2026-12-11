@@ -38,7 +38,9 @@ final class Container implements ContainerInterface
     {
         foreach ([self::class, ContainerInterface::class] as $id) {
             if (array_key_exists($id, $definitions)) {
-                throw new InvalidArgumentException(sprintf('%s is the container itself: it can\'t have a definition', $id));
+                throw new InvalidArgumentException(
+                    sprintf('%s is the container itself: it can\'t have a definition', $id),
+                );
             }
             $this->services[$id] = $this;
         }

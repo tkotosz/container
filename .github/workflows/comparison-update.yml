@@ -10,8 +10,8 @@ name: Comparison update
 #   Contents and Pull requests read and write. Without it the workflow falls back to the built-in
 #   token: CI on its pull requests then waits for "Approve and run", and nothing merges by itself;
 # - General > "Allow auto-merge";
-# - a ruleset on main requiring the CI checks (the four "PHP …" jobs, "Mutation testing",
-#   "README comparison"), with the Repository admin role allowed to bypass it.
+# - a ruleset on main requiring the CI checks (the four "PHP …" jobs, "Code style", "Mutation
+#   testing", "README comparison"), with the Repository admin role allowed to bypass it.
 
 on:
   schedule:

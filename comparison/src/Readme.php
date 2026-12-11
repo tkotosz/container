@@ -42,8 +42,9 @@ final class Readme
         [^symfony-phpstan]: [phpstan/phpstan-symfony](https://github.com/phpstan/phpstan-symfony) types
             it from the compiled container.
         [^php-di-compile]: [PHP-DI: performances](https://php-di.org/doc/performances.html).
-        [^symfony-compile]: [Symfony: compiling the container](https://symfony.com/doc/current/components/dependency_injection/compilation.html).
-        MD;
+        MD
+        . "\n[^symfony-compile]: [Symfony: compiling the container]"
+        . '(https://symfony.com/doc/current/components/dependency_injection/compilation.html).';
 
     /**
      * @param array<string, array<string, Answer>> $answers by package, then question
@@ -58,7 +59,11 @@ final class Readme
         $lines[] = 'questions, at the versions in `comparison/composer.lock`:';
         $lines[] = '';
         foreach (array_keys($others) as $package) {
-            $lines[] = sprintf('- [%1$s](https://packagist.org/packages/%1$s) %2$s', $package, $packages->version($package));
+            $lines[] = sprintf(
+                '- [%1$s](https://packagist.org/packages/%1$s) %2$s',
+                $package,
+                $packages->version($package),
+            );
         }
         $lines[] = '';
         $lines[] = 'Each was set up the default way:';
@@ -69,23 +74,58 @@ final class Readme
         $lines[] = '';
 
         $rows = [
-            'Autowires a class with no configuration' => static fn (string $p, Setup $s): string => self::autowires($answers[$p]['autowires'], $s),
-            'Returns the same object on every `get()`' => static fn (string $p, Setup $s): string => self::described($answers[$p]['shared'], $s) . self::note('shared', $p),
-            '`has()` for a class it can autowire' => static fn (string $p, Setup $s): string => self::described($answers[$p]['has'], $s) . self::note('has', $p),
-            "`has()` for a class it can't build (a dependency needs a `string` with no default)" => static fn (string $p, Setup $s): string => self::orCompilingFails($answers[$p]['has-unbuildable'], $s),
-            '`get()` for that class' => static fn (string $p, Setup $s): string => self::described($answers[$p]['get-unbuildable'], $s, ['Reports', 'Database', '$dsn']),
-            'A circular dependency (A needs B needs A)' => static fn (string $p, Setup $s): string => self::described($answers[$p]['cycle'], $s, ['Chicken', 'Egg'], cycle: true),
-            'A class needing an interface with no definition' => static fn (string $p, Setup $s): string => self::described($answers[$p]['needs-interface'], $s, ['Signup', 'Mailer']),
-            'A `?Mailer` parameter, no mailer available' => static fn (string $p, Setup $s): string => self::described($answers[$p]['nullable'], $s),
-            "PHPStan's type of `get(Greeter::class)`, no extension" => static fn (string $p, Setup $s): string => '`' . self::short($types[$s->typesFunction]['type'] ?? '?') . '`' . self::note('types', $p),
-            'Compiled to PHP' => static fn (string $p, Setup $s): string => self::COMPILED[$p] . self::note('compiled', $p),
-            'Other packages it installs (besides `psr/container`)' => static fn (string $p, Setup $s): string => (string) $packages->others($p),
-            'Lines of PHP in the package' => static fn (string $p, Setup $s): string => self::about($packages->lines($p)),
+            'Autowires a class with no configuration' =>
+                static fn (string $p, Setup $s): string => self::autowires($answers[$p]['autowires'], $s),
+            'Returns the same object on every `get()`' =>
+                static fn (string $p, Setup $s): string => self::described($answers[$p]['shared'], $s)
+                    . self::note('shared', $p),
+            '`has()` for a class it can autowire' =>
+                static fn (string $p, Setup $s): string => self::described($answers[$p]['has'], $s)
+                    . self::note('has', $p),
+            "`has()` for a class it can't build (a dependency needs a `string` with no default)" =>
+                static fn (string $p, Setup $s): string => self::orCompilingFails($answers[$p]['has-unbuildable'], $s),
+            '`get()` for that class' =>
+                static fn (string $p, Setup $s): string => self::described(
+                    $answers[$p]['get-unbuildable'],
+                    $s,
+                    ['Reports', 'Database', '$dsn'],
+                ),
+            'A circular dependency (A needs B needs A)' =>
+                static fn (string $p, Setup $s): string => self::described(
+                    $answers[$p]['cycle'],
+                    $s,
+                    ['Chicken', 'Egg'],
+                    cycle: true,
+                ),
+            'A class needing an interface with no definition' =>
+                static fn (string $p, Setup $s): string => self::described(
+                    $answers[$p]['needs-interface'],
+                    $s,
+                    ['Signup', 'Mailer'],
+                ),
+            'A `?Mailer` parameter, no mailer available' =>
+                static fn (string $p, Setup $s): string => self::described($answers[$p]['nullable'], $s),
+            "PHPStan's type of `get(Greeter::class)`, no extension" =>
+                static fn (string $p, Setup $s): string => '`'
+                    . self::short($types[$s->typesFunction]['type'] ?? '?')
+                    . '`'
+                    . self::note('types', $p),
+            'Compiled to PHP' =>
+                static fn (string $p, Setup $s): string => self::COMPILED[$p] . self::note('compiled', $p),
+            'Other packages it installs (besides `psr/container`)' =>
+                static fn (string $p, Setup $s): string => (string) $packages->others($p),
+            'Lines of PHP in the package' =>
+                static fn (string $p, Setup $s): string => self::about($packages->lines($p)),
         ];
-        $lines[] = '| | ' . implode(' | ', array_map(static fn (Setup $setup): string => $setup->label, $setups)) . ' |';
+        $lines[] = '| | '
+            . implode(' | ', array_map(static fn (Setup $setup): string => $setup->label, $setups))
+            . ' |';
         $lines[] = '|' . str_repeat(' --- |', count($setups) + 1);
         foreach ($rows as $label => $cell) {
-            $cells = array_map(static fn (string $package): string => $cell($package, $setups[$package]), array_keys($setups));
+            $cells = array_map(
+                static fn (string $package): string => $cell($package, $setups[$package]),
+                array_keys($setups),
+            );
             $lines[] = "| $label | " . implode(' | ', $cells) . ' |';
         }
 
@@ -138,7 +178,10 @@ final class Readme
         if ($answer->outcome === 'crash') {
             return str_contains($answer->text, 'Allowed memory size') ? 'PHP runs out of memory' : 'PHP crashes';
         }
-        if ($answer->class === 'TypeError' && preg_match('/must be of type \??([\w\\\\]+), ([\w\\\\]+) given/', $answer->text, $types) === 1) {
+        if (
+            $answer->class === 'TypeError'
+            && preg_match('/must be of type \??([\w\\\\]+), ([\w\\\\]+) given/', $answer->text, $types) === 1
+        ) {
             return sprintf('a `TypeError`: a `%s` given for a `%s`', self::short($types[2]), self::short($types[1]));
         }
         $kind = match (true) {
@@ -149,8 +192,15 @@ final class Readme
         if ($cycle && preg_match_all('/(?<![\w$])' . preg_quote($names[0], '/') . '(?!\w)/', $answer->text) >= 2) {
             return "$kind showing the cycle";
         }
-        $named = array_values(array_filter($names, static fn (string $name): bool => self::mentions($answer->text, $name)));
-        $before = array_values(array_filter($names, static fn (string $name): bool => !in_array($name, $named, true) && self::mentions($answer->previous, $name)));
+        $named = array_values(array_filter(
+            $names,
+            static fn (string $name): bool => self::mentions($answer->text, $name),
+        ));
+        $before = array_values(array_filter(
+            $names,
+            static fn (string $name): bool => !in_array($name, $named, true)
+                && self::mentions($answer->previous, $name),
+        ));
 
         return $kind
             . ($named === [] ? '' : ' naming ' . self::listed($named))

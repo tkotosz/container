@@ -103,11 +103,18 @@ final class Check
                 return $problem->from($id);
             }
         }
-        if (!self::isType($id) || (is_string($definition) && !self::isType($definition)) || is_a($definition, $id, true)) {
+        if (
+            !self::isType($id)
+            || (is_string($definition) && !self::isType($definition))
+            || is_a($definition, $id, true)
+        ) {
             return null;
         }
 
-        return Problem::cannotBuild($id, 'its definition gives ' . (is_string($definition) ? $definition : get_debug_type($definition)));
+        return Problem::cannotBuild(
+            $id,
+            'its definition gives ' . (is_string($definition) ? $definition : get_debug_type($definition)),
+        );
     }
 
     /**

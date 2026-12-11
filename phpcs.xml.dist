@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<!--
+    Code style: full PSR-12. `vendor/bin/phpcs` reports, `vendor/bin/phpcbf` fixes, except the
+    120-character line length (a warning, but phpcs still exits non-zero): wrap those by hand.
+    Style rules only: checks that aren't about style belong in PHPStan.
+    comparison/types.php is left out: comparison/src/Types.php reads each of its functions from a
+    single line, so the functions must stay on one line each.
+-->
+<ruleset name="container">
+    <file>src</file>
+    <file>tests</file>
+    <file>comparison/src</file>
+    <file>comparison/run.php</file>
+    <file>comparison/changes.php</file>
+
+    <arg name="colors"/>
+    <arg value="sp"/>
+
+    <rule ref="PSR12"/>
+</ruleset>

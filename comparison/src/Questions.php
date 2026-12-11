@@ -30,7 +30,9 @@ final class Questions
             'shared' => new Question(
                 'gives the same object each time',
                 [Greeter::class, Clock::class],
-                static fn (ContainerInterface $c): string => $c->get(Greeter::class) === $c->get(Greeter::class) ? 'yes' : 'no',
+                static fn (ContainerInterface $c): string => $c->get(Greeter::class) === $c->get(Greeter::class)
+                    ? 'yes'
+                    : 'no',
             ),
             'has' => new Question(
                 'has() for a class it can create, with no configuration',

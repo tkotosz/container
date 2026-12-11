@@ -254,7 +254,7 @@ Each was set up the default way:
 | PHPStan's type of `get(Greeter::class)`, no extension | `Greeter` | `mixed` | `mixed` | `Greeter` | `object` [^symfony-phpstan] |
 | Compiled to PHP | no | optional [^php-di-compile] | no | no | yes [^symfony-compile] |
 | Other packages it installs (besides `psr/container`) | 0 | 2 | 1 | 9 | 4 |
-| Lines of PHP in the package | ~480 | ~5,500 | ~2,300 | ~2,800 | ~28,800 |
+| Lines of PHP in the package | ~490 | ~5,500 | ~2,300 | ~2,800 | ~28,800 |
 
 [^league-cache]: Shared once its `ReflectionContainer` is created with `cacheResolutions: true`
     ([league/container: auto wiring](https://container.thephpleague.com/5.x/auto-wiring/)).
