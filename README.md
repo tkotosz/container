@@ -298,7 +298,7 @@ This one does only what is described above. Pick another one when you need:
 composer install
 vendor/bin/phpunit                 # the tests, and the README's examples
 vendor/bin/phpstan analyse         # level max
-vendor/bin/phpcs                   # code style (PSR-12); vendor/bin/phpcbf fixes it
+vendor/bin/phpcs                   # code style (PSR-12, classes imported with use); vendor/bin/phpcbf fixes it
 ```
 
 ## License
