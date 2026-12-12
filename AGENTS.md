@@ -12,8 +12,8 @@ needs `psr/container` only. It follows the package skeleton
 - Static analysis: `vendor/bin/phpstan analyse` (level max, `src/` and `tests/`; with the
   deprecation rules, the PHPUnit extension, the strict rules with `?:` allowed, and
   thecodingmachine/safe's rule: the tests call PHP's functions as their `Safe\` versions).
-- Code style: `vendor/bin/phpcs` (PSR-12), `vendor/bin/phpcbf` fixes what it reports; long lines
-  are wrapped by hand.
+- Code style: `vendor/bin/phpcs` (PSR-12, and classes imported with `use`, root-namespace ones too),
+  `vendor/bin/phpcbf` fixes what it reports; long lines are wrapped by hand.
 - Mutation testing: `infection` (CI: PHP 8.4 with pcov); at least the share of covered mutants set
   in `infection.json5` must be caught.
 - `comparison/`: the README's comparison with the well-known containers, a project of its own
