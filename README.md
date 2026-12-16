@@ -231,8 +231,8 @@ questions, at the versions in `comparison/composer.lock`:
 
 - [php-di/php-di](https://packagist.org/packages/php-di/php-di) 7.1.1
 - [league/container](https://packagist.org/packages/league/container) 5.2.0
-- [illuminate/container](https://packagist.org/packages/illuminate/container) 13.47.0
-- [symfony/dependency-injection](https://packagist.org/packages/symfony/dependency-injection) 8.2.1
+- [illuminate/container](https://packagist.org/packages/illuminate/container) 13.48.0
+- [symfony/dependency-injection](https://packagist.org/packages/symfony/dependency-injection) 8.2.2
 
 Each was set up the default way:
 
