@@ -38,7 +38,7 @@ PHP 8.5. Written by `php run.php`.
 - a class needing that interface: other error (TypeError, TypeError): Tkotosz\Container\Comparison\Fixtures\Signup::__construct(): Argument #1 ($mailer) must be of type Tkotosz\Container\Comparison\Fixtures\Mailer, League\Container\Argument\ResolvableArgument given
 - a parameter taking null, nothing for it (?Mailer): other error (TypeError, TypeError): Tkotosz\Container\Comparison\Fixtures\Quiet::__construct(): Argument #1 ($mailer) must be of type ?Tkotosz\Container\Comparison\Fixtures\Mailer, League\Container\Argument\ResolvableArgument given
 
-## illuminate/container 13.47.0
+## illuminate/container 13.48.0
 
 - creates a class from its constructor, with no configuration: yes
 - gives the same object each time: no
@@ -50,7 +50,7 @@ PHP 8.5. Written by `php run.php`.
 - a class needing that interface: not found (EntryNotFoundException, Illuminate\Container\EntryNotFoundException): Tkotosz\Container\Comparison\Fixtures\Signup — caused by: Target [Tkotosz\Container\Comparison\Fixtures\Mailer] is not instantiable while building [Tkotosz\Container\Comparison\Fixtures\Signup].
 - a parameter taking null, nothing for it (?Mailer): not found (EntryNotFoundException, Illuminate\Container\EntryNotFoundException): Tkotosz\Container\Comparison\Fixtures\Quiet — caused by: Target [Tkotosz\Container\Comparison\Fixtures\Mailer] is not instantiable while building [Tkotosz\Container\Comparison\Fixtures\Quiet].
 
-## symfony/dependency-injection 8.2.1
+## symfony/dependency-injection 8.2.2
 
 - creates a class from its constructor, with no configuration: yes
 - gives the same object each time: yes
