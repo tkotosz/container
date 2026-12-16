@@ -15,7 +15,10 @@ needs `psr/container` only. It follows the package skeleton
 - Code style: `vendor/bin/phpcs` (PSR-12, and classes imported with `use`, root-namespace ones too),
   `vendor/bin/phpcbf` fixes what it reports; long lines are wrapped by hand.
 - Mutation testing: `infection` (CI: PHP 8.4 with pcov); at least the share of covered mutants set
-  in `infection.json5` must be caught.
+  in `infection.json5` must be caught. In CI a pull request mutates only the lines it changes
+  (`--git-diff-lines --git-diff-base=origin/main --ignore-msi-with-no-mutations`, the same locally
+  on a branch); a push to `main` and the weekly run mutate all of `src/`, and an escaped mutant
+  found there is fixed in a pull request of its own.
 - `comparison/`: the README's comparison with the well-known containers, a project of its own
   (its own `composer.json`), measured by its scripts; a daily workflow
   (`comparison-update.yml`) updates it to the latest releases.
