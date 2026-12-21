@@ -14,7 +14,7 @@ PHP 8.5. Written by `php run.php`.
 - a class needing that interface: container error (CannotBuild, Tkotosz\Container\CannotBuild): Nothing for Tkotosz\Container\Comparison\Fixtures\Signup → Tkotosz\Container\Comparison\Fixtures\Mailer: an interface needs a definition
 - a parameter taking null, nothing for it (?Mailer): passes null
 
-## php-di/php-di 7.1.1
+## php-di/php-di 7.1.2
 
 - creates a class from its constructor, with no configuration: yes
 - gives the same object each time: yes
