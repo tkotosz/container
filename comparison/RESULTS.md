@@ -62,7 +62,7 @@ PHP 8.5. Written by `php run.php`.
 - a class needing that interface: container error (RuntimeException, Symfony\Component\DependencyInjection\Exception\RuntimeException) while setting up: Cannot autowire service "Tkotosz\Container\Comparison\Fixtures\Signup": argument "$mailer" of method "__construct()" references interface "Tkotosz\Container\Comparison\Fixtures\Mailer" but no such service exists. Did you create an instantiable class that implements this interface?
 - a parameter taking null, nothing for it (?Mailer): passes null
 
-## PHPStan 2.4.0, what `get(Greeter::class)` is
+## PHPStan 2.4.1, what `get(Greeter::class)` is
 
 - `Tkotosz\Container\Container`, `$c->get(Greeter::class)`: `Tkotosz\Container\Comparison\Fixtures\Greeter`
 - `DI\Container`, `$c->get(Greeter::class)`: `mixed`
