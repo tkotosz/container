@@ -231,7 +231,7 @@ questions, at the versions in `comparison/composer.lock`:
 
 - [php-di/php-di](https://packagist.org/packages/php-di/php-di) 7.1.2
 - [league/container](https://packagist.org/packages/league/container) 5.2.0
-- [illuminate/container](https://packagist.org/packages/illuminate/container) 13.48.0
+- [illuminate/container](https://packagist.org/packages/illuminate/container) 13.49.0
 - [symfony/dependency-injection](https://packagist.org/packages/symfony/dependency-injection) 8.2.2
 
 Each was set up the default way:
@@ -254,7 +254,7 @@ Each was set up the default way:
 | PHPStan's type of `get(Greeter::class)`, no extension | `Greeter` | `mixed` | `mixed` | `Greeter` | `object` [^symfony-phpstan] |
 | Compiled to PHP | no | optional [^php-di-compile] | no | no | yes [^symfony-compile] |
 | Other packages it installs (besides `psr/container`) | 0 | 2 | 1 | 9 | 4 |
-| Lines of PHP in the package | ~490 | ~5,500 | ~2,300 | ~2,900 | ~28,800 |
+| Lines of PHP in the package | ~490 | ~5,500 | ~2,300 | ~3,000 | ~28,800 |
 
 [^league-cache]: Shared once its `ReflectionContainer` is created with `cacheResolutions: true`
     ([league/container: auto wiring](https://container.thephpleague.com/5.x/auto-wiring/)).

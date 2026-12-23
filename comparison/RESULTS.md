@@ -38,14 +38,14 @@ PHP 8.5. Written by `php run.php`.
 - a class needing that interface: other error (TypeError, TypeError): Tkotosz\Container\Comparison\Fixtures\Signup::__construct(): Argument #1 ($mailer) must be of type Tkotosz\Container\Comparison\Fixtures\Mailer, League\Container\Argument\ResolvableArgument given
 - a parameter taking null, nothing for it (?Mailer): other error (TypeError, TypeError): Tkotosz\Container\Comparison\Fixtures\Quiet::__construct(): Argument #1 ($mailer) must be of type ?Tkotosz\Container\Comparison\Fixtures\Mailer, League\Container\Argument\ResolvableArgument given
 
-## illuminate/container 13.48.0
+## illuminate/container 13.49.0
 
 - creates a class from its constructor, with no configuration: yes
 - gives the same object each time: no
 - has() for a class it can create, with no configuration: false
 - has() for a class it cannot create (a `string` with no default, further down): false
 - get() for that class: not found (EntryNotFoundException, Illuminate\Container\EntryNotFoundException): Tkotosz\Container\Comparison\Fixtures\Reports — caused by: Unresolvable dependency resolving [Parameter #0 [ <required> string $dsn ]] in class Tkotosz\Container\Comparison\Fixtures\Database
-- a cycle: PHP crashed:  PHP Fatal error: Allowed memory size of 134217728 bytes exhausted (tried to allocate 2097152 bytes) in vendor/illuminate/container/Container.php on line 875 Stack trace: #0 vendor/illuminate/contain…
+- a cycle: PHP crashed:  PHP Fatal error: Allowed memory size of 134217728 bytes exhausted (tried to allocate 2097152 bytes) in vendor/illuminate/container/Container.php on line 968 Stack trace: #0 vendor/illuminate/contain…
 - an interface with no definition: not found (EntryNotFoundException, Illuminate\Container\EntryNotFoundException): Tkotosz\Container\Comparison\Fixtures\Mailer — caused by: Target [Tkotosz\Container\Comparison\Fixtures\Mailer] is not instantiable.
 - a class needing that interface: not found (EntryNotFoundException, Illuminate\Container\EntryNotFoundException): Tkotosz\Container\Comparison\Fixtures\Signup — caused by: Target [Tkotosz\Container\Comparison\Fixtures\Mailer] is not instantiable while building [Tkotosz\Container\Comparison\Fixtures\Signup].
 - a parameter taking null, nothing for it (?Mailer): not found (EntryNotFoundException, Illuminate\Container\EntryNotFoundException): Tkotosz\Container\Comparison\Fixtures\Quiet — caused by: Target [Tkotosz\Container\Comparison\Fixtures\Mailer] is not instantiable while building [Tkotosz\Container\Comparison\Fixtures\Quiet].
