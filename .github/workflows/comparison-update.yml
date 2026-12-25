@@ -44,7 +44,11 @@ jobs:
           tools: composer:v2
 
       - name: Update the compared containers to their latest releases
-        run: composer update --no-interaction --no-progress
+        # GitHub refuses a download now and then (HTTP 429), so a failed install is tried again;
+        # what was already downloaded is kept
+        run: |
+          install() { composer update --no-interaction --no-progress; }
+          install || { sleep 20; install; } || { sleep 60; install; }
 
       - name: Ask the questions again (writes RESULTS.md and the README's comparison)
         run: php run.php
