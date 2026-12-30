@@ -17,8 +17,7 @@ needs `psr/container` only. It follows the package skeleton
 - Mutation testing: `infection` (CI: PHP 8.4 with pcov); at least the share of covered mutants set
   in `infection.json5` must be caught. In CI a pull request mutates only the lines it changes
   (`--git-diff-lines --git-diff-base=origin/main --ignore-msi-with-no-mutations`, the same locally
-  on a branch); a push to `main` and the weekly run mutate all of `src/`, and an escaped mutant
-  found there is fixed in a pull request of its own.
+  on a branch); CI never mutates all of `src/`.
 - `comparison/`: the README's comparison with the well-known containers, a project of its own
   (its own `composer.json`), measured by its scripts; a daily workflow
   (`comparison-update.yml`) updates it to the latest releases.
